@@ -1,489 +1,446 @@
 
 <section class="dashboard-page">
 
-  <!-- ======================================
-       ENCABEZADO PRINCIPAL
-       ====================================== -->
-
+  <!-- ENCABEZADO -->
   <header class="dashboard-header">
-
     <div>
-      <span class="page-eyebrow">
-        CAMPUSLAB / VISTA GENERAL
-      </span>
-
-      <h2>Panel de operaciones</h2>
-
-      <p>
-        Tu espacio de trabajo para la gestión
-        académica de laboratorios y equipos.
-      </p>
-    </div>
-
-    <span class="role-pill">
-      <span class="role-dot"></span>
-      {{ primaryRole }}
-    </span>
-
-  </header>
-
-  <!-- ======================================
-       BIENVENIDA PERSONALIZADA
-       ====================================== -->
-
-  <section class="welcome-banner">
-
-    <div class="welcome-content">
-
-      <span class="welcome-kicker">
-        PLATAFORMA CAMPUSLAB
-      </span>
-
-      <h3>
-        ¡Hola, {{ firstName }}!
-      </h3>
-
-      <p>
-        {{ welcomeDescription }}
-      </p>
-
-      <a
-        *ngIf="canManageBookings || isStudentOnly"
-        routerLink="/bookings"
-        class="welcome-action">
-        Ir a reservas
-        <span aria-hidden="true">→</span>
-      </a>
-
-      <a
-        *ngIf="canViewAudit && !canManageBookings"
-        routerLink="/audit"
-        class="welcome-action">
-        Consultar auditoría
-        <span aria-hidden="true">→</span>
-      </a>
-
-    </div>
-
-    <div class="welcome-decoration" aria-hidden="true">
-      <div class="decoration-circle circle-one"></div>
-      <div class="decoration-circle circle-two"></div>
-      <div class="decoration-icon">CL</div>
-    </div>
-
-  </section>
-
-  <!-- ======================================
-       ESTADO DE LA IDENTIDAD
-       ====================================== -->
-
-  <div
-    class="dashboard-notice"
-    *ngIf="loadingIdentity">
-
-    <span class="loading-dot"></span>
-    Verificando la identidad y los roles de Microsoft...
-  </div>
-
-  <!-- ======================================
-       VISTA ADMINISTRADOR Y TECNICO
-       ====================================== -->
-
-  <ng-container
-    *ngIf="!loadingIdentity && canManageBookings">
-
-    <div class="section-heading">
-
-      <div>
-        <span class="section-kicker">
-          OPERACIONES
-        </span>
-
-        <h3>Resumen de reservas</h3>
-
-        <p>
-          Indicadores calculados a partir del
-          listado devuelto por CampusLab.
-        </p>
+      <div class="breadcrumb">
+        CampusLab <span>/</span> Dashboard
       </div>
 
-      <button
-        class="refresh-button"
-        type="button"
-        (click)="loadBookings()"
-        [disabled]="loadingBookings">
+      <h1>Dashboard</h1>
 
-        {{
-          loadingBookings
-            ? 'Consultando...'
-            : '↻ Actualizar datos'
-        }}
-
-      </button>
-
+      <p>
+        Bienvenido, {{ firstName }} ·
+        Panel de gestión de recursos académicos
+      </p>
     </div>
 
-    <!-- ERROR -->
-    <div
-      class="dashboard-error"
-      *ngIf="bookingsError">
+    <a
+      *ngIf="canManageBookings || isStudentOnly"
+      routerLink="/bookings"
+      class="primary-action">
+      <span aria-hidden="true">＋</span>
+      {{ isStudentOnly ? 'Mis reservas' : 'Gestionar reservas' }}
+    </a>
+  </header>
 
-      {{ bookingsError }}
+  <!-- IDENTIDAD Y AUTENTICACION -->
+  <div
+    *ngIf="loadingIdentity"
+    class="dashboard-notice"
+    role="status">
+    <span class="loading-spinner"></span>
+    Verificando identidad y permisos de Microsoft...
+  </div>
 
-    </div>
+  <!-- ADMINISTRADOR / TECNICO -->
+  <ng-container *ngIf="!loadingIdentity && canManageBookings">
 
-    <!-- TARJETAS DE INDICADORES -->
+    <!-- INDICADORES -->
     <div class="stats-grid">
 
       <article class="stat-card">
-
-        <span class="stat-icon stat-blue">
-          ▤
-        </span>
-
-        <span class="stat-label">
-          Reservas totales
-        </span>
+        <div class="stat-top">
+          <span class="stat-label">Reservas totales</span>
+          <span class="stat-icon blue" aria-hidden="true">▤</span>
+        </div>
 
         <strong class="stat-value">
-          {{
-            bookingsLoaded
-              ? (totalBookings | number)
-              : '—'
-          }}
+          {{ bookingsLoaded ? (totalBookings | number) : '—' }}
         </strong>
 
-        <p>Total de registros consultados</p>
-
+        <span class="stat-description">
+          Registros recibidos del servicio
+        </span>
       </article>
 
       <article class="stat-card">
-
-        <span class="stat-icon stat-orange">
-          ◷
-        </span>
-
-        <span class="stat-label">
-          Solicitudes pendientes
-        </span>
+        <div class="stat-top">
+          <span class="stat-label">Solicitudes pendientes</span>
+          <span class="stat-icon amber" aria-hidden="true">◷</span>
+        </div>
 
         <strong class="stat-value">
-          {{
-            bookingsLoaded
-              ? (pendingBookings | number)
-              : '—'
-          }}
+          {{ bookingsLoaded ? (pendingBookings | number) : '—' }}
         </strong>
 
-        <p>Reservas en estado solicitada</p>
-
+        <span class="stat-description">
+          Reservas en estado solicitada
+        </span>
       </article>
 
       <article class="stat-card">
-
-        <span class="stat-icon stat-cyan">
-          ◈
-        </span>
-
-        <span class="stat-label">
-          En uso
-        </span>
+        <div class="stat-top">
+          <span class="stat-label">Reservas en uso</span>
+          <span class="stat-icon cyan" aria-hidden="true">◇</span>
+        </div>
 
         <strong class="stat-value">
-          {{
-            bookingsLoaded
-              ? (activeBookings | number)
-              : '—'
-          }}
+          {{ bookingsLoaded ? (activeBookings | number) : '—' }}
         </strong>
 
-        <p>Reservas actualmente marcadas en uso</p>
-
+        <span class="stat-description">
+          Actualmente marcadas en uso
+        </span>
       </article>
 
       <article class="stat-card">
-
-        <span class="stat-icon stat-green">
-          ✓
-        </span>
-
-        <span class="stat-label">
-          Devueltas
-        </span>
+        <div class="stat-top">
+          <span class="stat-label">Reservas devueltas</span>
+          <span class="stat-icon green" aria-hidden="true">✓</span>
+        </div>
 
         <strong class="stat-value">
-          {{
-            bookingsLoaded
-              ? (completedBookings | number)
-              : '—'
-          }}
+          {{ bookingsLoaded ? (completedBookings | number) : '—' }}
         </strong>
 
-        <p>Reservas con devolución registrada</p>
-
+        <span class="stat-description">
+          Devoluciones registradas
+        </span>
       </article>
 
     </div>
 
-    <!-- CONTENIDO OPERACIONAL -->
-    <div class="operations-grid">
+    <!-- MENSAJES DEL SERVICIO -->
+    <div
+      class="dashboard-error"
+      *ngIf="bookingsError"
+      role="alert">
 
-      <!-- DISTRIBUCION DE ESTADOS -->
-      <section class="dashboard-card">
+      <span aria-hidden="true">!</span>
 
-        <div class="card-heading">
+      <div>
+        <strong>No se pudo actualizar el resumen</strong>
+        <p>{{ bookingsError }}</p>
+      </div>
 
+      <button
+        type="button"
+        (click)="loadBookings()"
+        [disabled]="loadingBookings">
+        Reintentar
+      </button>
+    </div>
+
+    <!-- RESERVAS Y ACCESOS RAPIDOS -->
+    <div class="main-grid">
+
+      <section class="panel bookings-panel">
+
+        <div class="panel-header">
           <div>
-            <span class="section-kicker">
-              ANALÍTICA DE RESERVAS
-            </span>
-
-            <h3>Distribución por estado</h3>
-
+            <h2>Próximas y recientes reservas</h2>
             <p>
-              Proporción de los estados registrados.
+              Vista de los primeros registros devueltos
+              por el servicio de reservas.
             </p>
           </div>
 
-          <span class="card-tag">
-            DATOS ACTUALES
-          </span>
+          <button
+            class="refresh-button"
+            type="button"
+            (click)="loadBookings()"
+            [disabled]="loadingBookings">
+            {{ loadingBookings ? 'Consultando...' : '↻ Actualizar' }}
+          </button>
+        </div>
 
+        <div *ngIf="loadingBookings" class="empty-state">
+          <span class="loading-spinner"></span>
+          <strong>Cargando reservas</strong>
+          <p>Consultando el servicio de CampusLab.</p>
         </div>
 
         <div
-          class="placeholder-state"
-          *ngIf="!bookingsLoaded && !loadingBookings">
+          *ngIf="!loadingBookings && !bookingsLoaded"
+          class="empty-state">
 
-          <span class="placeholder-icon">▥</span>
-
-          <strong>
-            Sin datos cargados
-          </strong>
-
+          <span class="empty-symbol" aria-hidden="true">▤</span>
+          <strong>Reservas no disponibles</strong>
           <p>
-            Actualiza los datos para ver
-            las estadísticas de reservas.
+            Cuando el servicio responda correctamente,
+            aparecerán aquí los registros reales.
           </p>
-
         </div>
 
         <div
-          class="placeholder-state"
-          *ngIf="loadingBookings">
-
-          <span class="loading-dot"></span>
-          Consultando reservas...
-        </div>
-
-        <ng-container
-          *ngIf="bookingsLoaded && !loadingBookings">
-
-          <div
-            class="placeholder-state"
-            *ngIf="totalBookings === 0">
-
-            <strong>No hay reservas registradas</strong>
-
-            <p>
-              El servicio devolvió una lista vacía.
-            </p>
-
-          </div>
-
-          <div
-            class="status-chart"
-            *ngIf="totalBookings > 0">
-
-            <div
-              class="chart-row"
-              *ngFor="
-                let metric of statusMetrics;
-                trackBy: trackMetric
-              ">
-
-              <div class="chart-label">
-
-                <span>{{ metric.label }}</span>
-
-                <strong>{{ metric.count }}</strong>
-
-              </div>
-
-              <div class="chart-track">
-
-                <div
-                  class="chart-bar"
-                  [style.width.%]="metric.percent"
-                  [style.backgroundColor]="metric.color">
-                </div>
-
-              </div>
-
-              <span class="chart-percent">
-                {{ metric.percent | number:'1.0-1' }}%
-              </span>
-
-            </div>
-
-          </div>
-
-        </ng-container>
-
-        <p class="card-footnote" *ngIf="lastUpdated">
-          Última consulta:
-          {{ lastUpdated | date:'dd/MM/yyyy HH:mm' }}
-        </p>
-
-      </section>
-
-      <!-- RESERVAS RECIENTES -->
-      <section class="dashboard-card">
-
-        <div class="card-heading">
-
-          <div>
-            <span class="section-kicker">
-              SEGUIMIENTO
-            </span>
-
-            <h3>Reservas consultadas</h3>
-
-            <p>
-              Primeros registros de la respuesta del servicio.
-            </p>
-          </div>
-
-          <a
-            routerLink="/bookings"
-            class="text-action">
-            Ver todas →
-          </a>
-
-        </div>
-
-        <div
-          class="placeholder-state"
-          *ngIf="!bookingsLoaded && !loadingBookings">
-
-          <span class="placeholder-icon">▤</span>
-
-          <strong>Sin registros cargados</strong>
-
-          <p>
-            El listado aparecerá al consultar
-            el servicio de reservas.
-          </p>
-
-        </div>
-
-        <div
-          class="placeholder-state"
-          *ngIf="loadingBookings">
-
-          <span class="loading-dot"></span>
-          Consultando listado...
-        </div>
-
-        <div
-          class="placeholder-state"
           *ngIf="
-            bookingsLoaded &&
             !loadingBookings &&
+            bookingsLoaded &&
             recentBookings.length === 0
-          ">
+          "
+          class="empty-state">
 
-          <strong>No hay reservas disponibles</strong>
-
+          <span class="empty-symbol" aria-hidden="true">▤</span>
+          <strong>No hay reservas registradas</strong>
+          <p>El servicio devolvió una lista vacía.</p>
         </div>
 
+        <!-- TABLA ESCRITORIO -->
         <div
-          class="recent-bookings"
+          class="table-scroll"
           *ngIf="
-            bookingsLoaded &&
             !loadingBookings &&
+            bookingsLoaded &&
             recentBookings.length > 0
           ">
 
-          <div
-            class="recent-booking"
-            *ngFor="
-              let booking of recentBookings;
-              trackBy: trackBooking
-            ">
+          <table class="bookings-table">
+            <thead>
+              <tr>
+                <th scope="col">ID RESERVA</th>
+                <th scope="col">RECURSO / LAB</th>
+                <th scope="col">FECHA DE REGISTRO</th>
+                <th scope="col">ESTADO</th>
+                <th scope="col">ACCIÓN</th>
+              </tr>
+            </thead>
 
-            <span class="booking-symbol">▤</span>
+            <tbody>
+              <tr
+                *ngFor="
+                  let booking of recentBookings;
+                  trackBy: trackBooking
+                ">
 
-            <div class="booking-info">
+                <td>
+                  <strong class="booking-id">
+                    #{{ booking.id }}
+                  </strong>
+                </td>
 
-              <strong>
-                Reserva #{{ booking.id }}
-              </strong>
+                <td>
+                  <span class="resource-name">
+                    {{ getResourceName(booking.resource) }}
+                  </span>
+                </td>
 
-              <span>
-                {{ booking.resource }}
-              </span>
+                <td class="date-cell">
+                  {{ formatBookingDate(booking.date) }}
+                </td>
 
-              <small>
-                {{ formatBookingDate(booking.date) }}
-              </small>
+                <td>
+                  <span
+                    class="status-badge"
+                    [ngClass]="
+                      'status-' + booking.status.toLowerCase()
+                    ">
+                    {{ getStatusLabel(booking.status) }}
+                  </span>
+                </td>
 
-            </div>
+                <td>
+                  <a
+                    class="table-link"
+                    routerLink="/bookings">
+                    Ir a reservas
+                  </a>
+                </td>
 
-            <span
-              class="booking-status"
-              [ngClass]="'status-' + booking.status.toLowerCase()">
+              </tr>
+            </tbody>
+          </table>
+        </div>
 
-              {{ getStatusLabel(booking.status) }}
+        <div class="panel-footer">
+          <span>
+            {{
+              bookingsLoaded
+                ? 'Mostrando hasta 6 registros de ' + totalBookings
+                : 'Sin datos disponibles'
+            }}
+          </span>
 
-            </span>
-
-          </div>
-
+          <a routerLink="/bookings">
+            Ver todas las reservas →
+          </a>
         </div>
 
       </section>
 
+      <!-- COLUMNA LATERAL -->
+      <aside class="side-panels">
+
+        <section class="panel quick-panel">
+          <h2>Accesos rápidos</h2>
+          <p>Herramientas disponibles para tu rol.</p>
+
+          <nav class="quick-links" aria-label="Accesos rápidos">
+
+            <a routerLink="/bookings">
+              <span aria-hidden="true">▤</span>
+              Gestionar reservas
+              <span class="link-arrow" aria-hidden="true">↗</span>
+            </a>
+
+            <a *ngIf="hasRole('ADMIN')" routerLink="/reports">
+              <span aria-hidden="true">▥</span>
+              Reportes y KPIs
+              <span class="link-arrow" aria-hidden="true">↗</span>
+            </a>
+
+            <a *ngIf="hasRole('ADMIN')" routerLink="/rabbit-admin">
+              <span aria-hidden="true">◎</span>
+              RabbitMQ
+              <span class="link-arrow" aria-hidden="true">↗</span>
+            </a>
+
+            <a *ngIf="hasRole('ADMIN')" routerLink="/kafka-admin">
+              <span aria-hidden="true">◇</span>
+              Kafka Admin
+              <span class="link-arrow" aria-hidden="true">↗</span>
+            </a>
+
+            <a *ngIf="canViewAudit" routerLink="/audit">
+              <span aria-hidden="true">◷</span>
+              Auditoría
+              <span class="link-arrow" aria-hidden="true">↗</span>
+            </a>
+
+          </nav>
+        </section>
+
+        <section class="panel session-panel">
+          <h2>Mi espacio de trabajo</h2>
+
+          <div class="session-row">
+            <span>Usuario</span>
+            <strong>{{ name }}</strong>
+          </div>
+
+          <div class="session-row">
+            <span>Rol</span>
+            <strong>{{ primaryRole }}</strong>
+          </div>
+
+          <div class="session-row">
+            <span>Reservas</span>
+            <strong>
+              {{ bookingsLoaded ? totalBookings : 'No disponibles' }}
+            </strong>
+          </div>
+        </section>
+
+      </aside>
     </div>
+
+    <!-- ANALITICA -->
+    <section class="panel analytics-panel">
+
+      <div class="panel-header">
+        <div>
+          <h2>Distribución por estado</h2>
+          <p>
+            Indicadores calculados a partir de las
+            reservas recibidas.
+          </p>
+        </div>
+
+        <span class="panel-tag">
+          DATOS DEL SERVICIO
+        </span>
+      </div>
+
+      <div
+        *ngIf="loadingBookings"
+        class="empty-state">
+        <span class="loading-spinner"></span>
+        <p>Calculando indicadores...</p>
+      </div>
+
+      <div
+        *ngIf="
+          !loadingBookings &&
+          (!bookingsLoaded || totalBookings === 0)
+        "
+        class="empty-state">
+
+        <strong>No hay estadísticas disponibles</strong>
+        <p>
+          Los gráficos se mostrarán cuando existan
+          reservas cargadas.
+        </p>
+      </div>
+
+      <div
+        class="chart-grid"
+        *ngIf="
+          !loadingBookings &&
+          bookingsLoaded &&
+          totalBookings > 0
+        ">
+
+        <div
+          class="chart-item"
+          *ngFor="
+            let metric of statusMetrics;
+            trackBy: trackMetric
+          ">
+
+          <div class="chart-item-header">
+            <span>{{ metric.label }}</span>
+            <strong>{{ metric.count }}</strong>
+          </div>
+
+          <div
+            class="chart-track"
+            role="progressbar"
+            [attr.aria-label]="metric.label"
+            [attr.aria-valuenow]="metric.percent"
+            aria-valuemin="0"
+            aria-valuemax="100">
+
+            <div
+              class="chart-fill"
+              [style.width.%]="metric.percent"
+              [style.backgroundColor]="metric.color">
+            </div>
+          </div>
+
+          <small>
+            {{ metric.percent | number:'1.0-1' }}%
+          </small>
+
+        </div>
+
+      </div>
+
+      <div class="analytics-footer" *ngIf="lastUpdated">
+        Última consulta:
+        {{ lastUpdated | date:'dd/MM/yyyy HH:mm' }}
+      </div>
+
+    </section>
 
   </ng-container>
 
-  <!-- ======================================
-       VISTA ESTUDIANTE
-       ====================================== -->
-
+  <!-- VISTA ESTUDIANTE -->
   <section
-    class="dashboard-card role-workspace"
+    class="panel role-panel"
     *ngIf="!loadingIdentity && isStudentOnly">
 
-    <div class="workspace-symbol">▤</div>
+    <div class="role-illustration" aria-hidden="true">▤</div>
 
     <div>
-      <span class="section-kicker">
-        ESPACIO ESTUDIANTE
-      </span>
-
-      <h3>Gestiona tus reservas académicas</h3>
+      <span class="section-label">ESPACIO ESTUDIANTE</span>
+      <h2>Gestiona tus reservas académicas</h2>
 
       <p>
-        Ingresa a Mis reservas para consultar
-        tus solicitudes, revisar sus estados
-        y utilizar las acciones disponibles.
+        Consulta tus solicitudes, revisa sus estados
+        y utiliza las acciones disponibles en CampusLab.
       </p>
 
-      <a routerLink="/bookings" class="action-link">
+      <a routerLink="/bookings" class="primary-action">
         Ir a mis reservas →
       </a>
     </div>
 
   </section>
 
-  <!-- ======================================
-       VISTA AUDITOR
-       ====================================== -->
-
+  <!-- VISTA AUDITOR -->
   <section
-    class="dashboard-card role-workspace"
+    class="panel role-panel"
     *ngIf="
       !loadingIdentity &&
       hasRole('AUDITOR') &&
@@ -491,139 +448,48 @@
       !isStudentOnly
     ">
 
-    <div class="workspace-symbol">◷</div>
+    <div class="role-illustration" aria-hidden="true">◷</div>
 
     <div>
-      <span class="section-kicker">
-        ESPACIO DE AUDITORÍA
-      </span>
-
-      <h3>Trazabilidad de eventos académicos</h3>
+      <span class="section-label">ESPACIO AUDITOR</span>
+      <h2>Trazabilidad de eventos</h2>
 
       <p>
-        Consulta los registros de auditoría
-        para revisar las operaciones y eventos
-        disponibles en CampusLab.
+        Consulta los registros de auditoría y revisa
+        las operaciones disponibles en CampusLab.
       </p>
 
-      <a routerLink="/audit" class="action-link">
+      <a routerLink="/audit" class="primary-action">
         Abrir auditoría →
       </a>
     </div>
 
   </section>
 
-  <!-- ======================================
-       ACCESOS RAPIDOS
-       ====================================== -->
-
+  <!-- ESTADO SIN ROL -->
   <section
-    class="quick-section"
-    *ngIf="!loadingIdentity && roles.length > 0">
+    class="panel role-panel"
+    *ngIf="!loadingIdentity && roles.length === 0">
 
-    <div class="section-heading">
+    <div class="role-illustration" aria-hidden="true">◇</div>
 
-      <div>
-        <span class="section-kicker">
-          TU ESPACIO DE TRABAJO
-        </span>
-
-        <h3>Accesos rápidos</h3>
-
-        <p>
-          Herramientas disponibles según
-          los roles de tu cuenta.
-        </p>
-      </div>
-
-    </div>
-
-    <div class="quick-grid">
-
-      <a
-        *ngIf="canManageBookings || isStudentOnly"
-        routerLink="/bookings"
-        class="quick-card">
-
-        <span class="quick-icon quick-blue">▤</span>
-
-        <strong>Reservas</strong>
-
-        <p>
-          Consulta y gestiona solicitudes académicas.
-        </p>
-
-        <span class="quick-arrow">↗</span>
-
-      </a>
-
-      <a
-        *ngIf="hasRole('ADMIN')"
-        routerLink="/rabbit-admin"
-        class="quick-card">
-
-        <span class="quick-icon quick-purple">◎</span>
-
-        <strong>RabbitMQ</strong>
-
-        <p>
-          Administra y consulta los recursos
-          de mensajería.
-        </p>
-
-        <span class="quick-arrow">↗</span>
-
-      </a>
-
-      <a
-        *ngIf="hasRole('ADMIN')"
-        routerLink="/kafka-admin"
-        class="quick-card">
-
-        <span class="quick-icon quick-cyan">◈</span>
-
-        <strong>Kafka</strong>
-
-        <p>
-          Consulta tópicos, consumidores
-          y monitoreo DLT.
-        </p>
-
-        <span class="quick-arrow">↗</span>
-
-      </a>
-
-      <a
-        *ngIf="canViewAudit"
-        routerLink="/audit"
-        class="quick-card">
-
-        <span class="quick-icon quick-orange">◷</span>
-
-        <strong>Auditoría</strong>
-
-        <p>
-          Revisa la trazabilidad de eventos.
-        </p>
-
-        <span class="quick-arrow">↗</span>
-
-      </a>
-
+    <div>
+      <h2>Permisos no disponibles</h2>
+      <p>
+        No se encontraron roles de CampusLab en el
+        token consultado. Verifica los permisos
+        de la cuenta institucional.
+      </p>
     </div>
 
   </section>
 
-  <!-- ======================================
-       SEGURIDAD E INTEGRACIONES
-       ====================================== -->
-
+  <!-- INFORMACION TECNICA ORIGINAL -->
   <section
     class="technical-section"
     *ngIf="!loadingIdentity">
 
     <details class="technical-details">
-
       <summary>
         <span>◇</span>
         Información técnica de la sesión
@@ -666,9 +532,7 @@
 
         <div class="technical-row">
           <span>Audience</span>
-          <strong>
-            {{ audience || 'No disponible' }}
-          </strong>
+          <strong>{{ audience || 'No disponible' }}</strong>
         </div>
 
         <p class="technical-note">
@@ -678,7 +542,6 @@
         </p>
 
       </div>
-
     </details>
 
   </section>

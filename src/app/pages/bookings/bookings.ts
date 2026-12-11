@@ -1,4 +1,4 @@
-
+﻿
 import {
   Component,
   OnInit,
@@ -12,6 +12,12 @@ import { finalize } from 'rxjs';
 import { MsalService } from '@azure/msal-angular';
 
 import { BookingService } from '../../services/booking.service';
+
+import {
+  CatalogService,
+  CatalogResource
+} from '../../services/catalog.service';
+
 import { Booking } from '../../models/booking';
 import { protectedResources } from '../../auth-config';
 
@@ -24,17 +30,25 @@ type CampusRole =
 @Component({
   selector: 'app-bookings',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [
+    CommonModule,
+    FormsModule
+  ],
   templateUrl: './bookings.html',
   styleUrl: './bookings.css'
 })
 export class Bookings implements OnInit {
 
   // ==========================================
-  // DATOS DE RESERVAS
+  // 1. DATOS DE RESERVAS Y CATALOGO
   // ==========================================
 
   bookings: Booking[] = [];
+
+  catalogResources: CatalogResource[] = [];
+
+  catalogLoading = false;
+  catalogError = '';
 
   loading = false;
   saving = false;
@@ -50,48 +64,201 @@ export class Bookings implements OnInit {
   userRoles: CampusRole[] = [];
 
   // ==========================================
-  // BUSQUEDA Y FILTROS
+  // 2. BUSQUEDA Y FILTROS
   // ==========================================
 
   searchTerm = '';
   selectedStatus = 'TODOS';
 
   readonly statusOptions = [
-    { value: 'TODOS', label: 'Todos los estados' },
-    { value: 'SOLICITADA', label: 'Solicitadas' },
-    { value: 'APROBADA', label: 'Aprobadas' },
-    { value: 'EN_PREPARACION', label: 'En preparación' },
-    { value: 'EN_USO', label: 'En uso' },
-    { value: 'DEVUELTA', label: 'Devueltas' },
-    { value: 'CANCELADA', label: 'Canceladas' }
+    {
+      value: 'TODOS',
+      label: 'Todos los estados'
+    },
+    {
+      value: 'SOLICITADA',
+      label: 'Solicitadas'
+    },
+    {
+      value: 'APROBADA',
+      label: 'Aprobadas'
+    },
+    {
+      value: 'EN_PREPARACION',
+      label: 'En preparaciÃ³n'
+    },
+    {
+      value: 'EN_USO',
+      label: 'En uso'
+    },
+    {
+      value: 'DEVUELTA',
+      label: 'Devueltas'
+    },
+    {
+      value: 'CANCELADA',
+      label: 'Canceladas'
+    }
   ];
 
   // ==========================================
-  // FORMULARIO
+  // 3. FORMULARIO
   // ==========================================
 
   newBooking: Booking = {
     userEmail: '',
-    resourceId: 'LAB-REDES-01',
+    resourceId: '',
     status: 'SOLICITADA'
   };
 
   constructor(
     private bookingService: BookingService,
+    private catalogService: CatalogService,
     private msalService: MsalService,
     private cdr: ChangeDetectorRef
   ) {}
 
   // ==========================================
-  // 1. INICIALIZAR
+  // 4. INICIALIZAR
   // ==========================================
 
   ngOnInit(): void {
+
     this.loadUserRoles();
+    this.loadCatalogResources();
+
   }
 
   // ==========================================
-  // 2. ROLES MICROSOFT
+
+  // ==========================================
+  // PRUEBA TEMPORAL: ANGULAR -> BFF -> RESERVAS
+  // ==========================================
+
+  testBffBookings(): void {
+
+    console.log('[BFF TEST] Iniciando consulta autenticada...');
+
+    this.bookingService.getBookingsFromBff()
+      .subscribe({
+
+        next: data => {
+          console.log('[BFF TEST] EXITO - HTTP 200');
+          console.log('[BFF TEST] Cantidad de reservas:', data.length);
+        },
+
+        error: err => {
+          console.log('[BFF TEST] Codigo HTTP:', err.status);
+          console.log(
+            '[BFF TEST] Resultado:',
+            err.status === 401
+              ? 'No autenticado o token rechazado'
+              : err.status === 403
+                ? 'Acceso denegado; revisar roles'
+                : 'Revisar respuesta del servidor'
+          );
+        }
+
+      });
+
+  }
+  // 5. CARGAR RECURSOS DEL CATALOGO
+  // ==========================================
+
+  loadCatalogResources(): void {
+
+    if (this.catalogLoading) {
+      return;
+    }
+
+    this.catalogLoading = true;
+    this.catalogError = '';
+
+    this.cdr.markForCheck();
+
+    this.catalogService.getResources()
+      .pipe(
+        finalize(() => {
+
+          this.catalogLoading = false;
+          this.cdr.markForCheck();
+
+        })
+      )
+      .subscribe({
+
+        next: resources => {
+
+          this.catalogResources = resources
+            .filter(resource => resource.active)
+            .sort((a, b) =>
+              a.name.localeCompare(b.name)
+            );
+
+          const current =
+            this.newBooking.resourceId?.trim() ?? '';
+
+          const selected =
+            this.catalogResources.find(
+              resource =>
+                String(resource.id) === current
+            );
+
+          if (!selected || selected.stock < 1) {
+
+            const firstAvailable =
+              this.catalogResources.find(
+                resource => resource.stock > 0
+              );
+
+            this.newBooking.resourceId =
+              firstAvailable
+                ? String(firstAvailable.id)
+                : '';
+          }
+
+          this.cdr.markForCheck();
+
+        },
+
+        error: error => {
+
+          console.error(
+            'Error consultando CatÃ¡logo:',
+            error
+          );
+
+          this.catalogError =
+            'No fue posible cargar los recursos del CatÃ¡logo.';
+
+          this.catalogResources = [];
+          this.newBooking.resourceId = '';
+
+          this.cdr.markForCheck();
+
+        }
+      });
+  }
+
+  // ==========================================
+  // 6. MOSTRAR NOMBRE DEL RECURSO
+  // ==========================================
+
+  getResourceName(resourceId: string): string {
+
+    const resource =
+      this.catalogResources.find(
+        item =>
+          String(item.id) ===
+          String(resourceId ?? '')
+      );
+
+    return resource?.name ??
+      String(resourceId ?? '');
+  }
+
+  // ==========================================
+  // 7. ROLES MICROSOFT
   // ==========================================
 
   loadUserRoles(): void {
@@ -105,25 +272,35 @@ export class Bookings implements OnInit {
 
     if (!account) {
 
-      this.roleError = 'No hay una sesión activa.';
-      this.rolesLoaded = true;
-      this.cdr.markForCheck();
+      this.roleError =
+        'No hay una sesiÃ³n activa.';
 
+      this.rolesLoaded = true;
+
+      this.cdr.markForCheck();
       return;
     }
 
-    this.userEmail = account.username || '';
-    this.newBooking.userEmail = this.userEmail;
+    this.userEmail =
+      account.username || '';
+
+    this.newBooking.userEmail =
+      this.userEmail;
 
     this.msalService.acquireTokenSilent({
+
       account,
       scopes: protectedResources.api.scopes
+
     }).subscribe({
 
       next: result => {
 
-        const claims = this.decodeJwt(result.accessToken);
-        const rolesClaim = claims['roles'];
+        const claims =
+          this.decodeJwt(result.accessToken);
+
+        const rolesClaim =
+          claims['roles'];
 
         const roles: string[] =
           Array.isArray(rolesClaim)
@@ -137,7 +314,9 @@ export class Bookings implements OnInit {
         this.userRoles = [
           ...new Set(
             roles
-              .map(role => this.normalizeRole(role))
+              .map(role =>
+                this.normalizeRole(role)
+              )
               .filter(
                 (role): role is CampusRole =>
                   role !== null
@@ -158,9 +337,11 @@ export class Bookings implements OnInit {
         ) {
 
           this.loadBookings();
+
         }
 
         this.cdr.markForCheck();
+
       },
 
       error: err => {
@@ -177,9 +358,14 @@ export class Bookings implements OnInit {
           'No fue posible verificar los permisos del usuario.';
 
         this.cdr.markForCheck();
+
       }
     });
   }
+
+  // ==========================================
+  // 8. NORMALIZAR ROLES
+  // ==========================================
 
   private normalizeRole(
     role: string
@@ -209,8 +395,13 @@ export class Bookings implements OnInit {
 
       default:
         return null;
+
     }
   }
+
+  // ==========================================
+  // 9. LEER CLAIMS DEL TOKEN
+  // ==========================================
 
   private decodeJwt(
     token: string
@@ -218,7 +409,8 @@ export class Bookings implements OnInit {
 
     try {
 
-      const parts = token.split('.');
+      const parts =
+        token.split('.');
 
       if (parts.length !== 3) {
         return {};
@@ -251,15 +443,18 @@ export class Bookings implements OnInit {
       );
 
       return {};
+
     }
   }
 
   // ==========================================
-  // 3. PERMISOS
+  // 10. PERMISOS
   // ==========================================
 
   hasRole(role: CampusRole): boolean {
+
     return this.userRoles.includes(role);
+
   }
 
   get canManageBookings(): boolean {
@@ -294,7 +489,7 @@ export class Bookings implements OnInit {
     }
 
     if (this.hasRole('TECNICO')) {
-      return 'Técnico de laboratorio';
+      return 'TÃ©cnico de laboratorio';
     }
 
     if (this.hasRole('ESTUDIANTE')) {
@@ -309,7 +504,7 @@ export class Bookings implements OnInit {
   }
 
   // ==========================================
-  // 4. RESERVAS SEGUN EL ROL
+  // 11. RESERVAS SEGUN EL ROL
   // ==========================================
 
   get visibleBookings(): Booking[] {
@@ -325,20 +520,27 @@ export class Bookings implements OnInit {
 
       return this.bookings.filter(
         booking =>
-          booking.userEmail?.trim().toLowerCase() ===
-          this.userEmail.trim().toLowerCase()
+          booking.userEmail
+            ?.trim()
+            .toLowerCase() ===
+          this.userEmail
+            .trim()
+            .toLowerCase()
       );
     }
 
     if (this.canManageBookings) {
+
       return this.bookings;
+
     }
 
     return [];
   }
 
   // ==========================================
-  // 5. BUSCAR Y FILTRAR
+  // 12. BUSCAR, FILTRAR Y ORDENAR
+  // NUEVO: RESERVAS MAS RECIENTES PRIMERO
   // ==========================================
 
   get filteredBookings(): Booking[] {
@@ -347,31 +549,50 @@ export class Bookings implements OnInit {
       .trim()
       .toLowerCase();
 
-    return this.visibleBookings.filter(booking => {
+    return this.visibleBookings
 
-      const matchesSearch =
-        !term ||
-        String(booking.id ?? '')
-          .toLowerCase()
-          .includes(term) ||
-        String(booking.userEmail ?? '')
-          .toLowerCase()
-          .includes(term) ||
-        String(booking.resourceId ?? '')
-          .toLowerCase()
-          .includes(term);
+      .filter(booking => {
 
-      const matchesStatus =
-        this.selectedStatus === 'TODOS' ||
-        booking.status === this.selectedStatus;
+        const matchesSearch =
+          !term ||
 
-      return matchesSearch && matchesStatus;
-    });
+          String(booking.id ?? '')
+            .toLowerCase()
+            .includes(term) ||
+
+          String(booking.userEmail ?? '')
+            .toLowerCase()
+            .includes(term) ||
+
+          String(booking.resourceId ?? '')
+            .toLowerCase()
+            .includes(term) ||
+
+          this.getResourceName(booking.resourceId)
+            .toLowerCase()
+            .includes(term);
+
+        const matchesStatus =
+          this.selectedStatus === 'TODOS' ||
+          booking.status === this.selectedStatus;
+
+        return matchesSearch && matchesStatus;
+
+      })
+
+      // Orden descendente por ID:
+      // #12, #11, #10, #9, ... #1
+      .sort((a, b) =>
+        Number(b.id ?? 0) -
+        Number(a.id ?? 0)
+      );
   }
 
   clearFilters(): void {
+
     this.searchTerm = '';
     this.selectedStatus = 'TODOS';
+
   }
 
   get hasActiveFilters(): boolean {
@@ -383,38 +604,49 @@ export class Bookings implements OnInit {
   }
 
   // ==========================================
-  // 6. INDICADORES REALES
+  // 13. INDICADORES
   // ==========================================
 
   get totalBookings(): number {
+
     return this.visibleBookings.length;
+
   }
 
   get requestedBookings(): number {
+
     return this.countStatus('SOLICITADA');
+
   }
 
   get approvedBookings(): number {
+
     return this.countStatus('APROBADA');
+
   }
 
   get preparingBookings(): number {
+
     return this.countStatus('EN_PREPARACION');
+
   }
 
   get inUseBookings(): number {
+
     return this.countStatus('EN_USO');
+
   }
 
   private countStatus(status: string): number {
 
     return this.visibleBookings.filter(
-      booking => booking.status === status
+      booking =>
+        booking.status === status
     ).length;
   }
 
   // ==========================================
-  // 7. CONSULTAR RESERVAS
+  // 14. CONSULTAR RESERVAS
   // ==========================================
 
   loadBookings(): void {
@@ -441,6 +673,7 @@ export class Bookings implements OnInit {
 
           this.loading = false;
           this.cdr.markForCheck();
+
         })
       )
       .subscribe({
@@ -448,7 +681,15 @@ export class Bookings implements OnInit {
         next: data => {
 
           this.bookings = [...data];
+
+          // Ordenar tambien el arreglo principal.
+          this.bookings.sort((a, b) =>
+            Number(b.id ?? 0) -
+            Number(a.id ?? 0)
+          );
+
           this.cdr.markForCheck();
+
         },
 
         error: err => {
@@ -462,19 +703,21 @@ export class Bookings implements OnInit {
             'No fue posible cargar las reservas.';
 
           this.cdr.markForCheck();
+
         }
       });
   }
 
   // ==========================================
-  // 8. CREAR RESERVA
+  // 15. CREAR RESERVA
   // ==========================================
 
   createBooking(): void {
 
     if (
       !this.canCreateBooking ||
-      this.saving
+      this.saving ||
+      this.catalogLoading
     ) {
       return;
     }
@@ -484,12 +727,34 @@ export class Bookings implements OnInit {
       : this.newBooking.userEmail.trim();
 
     const resourceId =
-      this.newBooking.resourceId.trim();
+      this.newBooking.resourceId?.trim() ?? '';
 
-    if (!email || !resourceId) {
+    const selectedResource =
+      this.catalogResources.find(
+        resource =>
+          String(resource.id) === resourceId
+      );
+
+    if (
+      !email ||
+      !resourceId ||
+      !selectedResource
+    ) {
 
       this.error =
-        'Completa los datos de la reserva.';
+        'Selecciona un recurso vÃ¡lido y completa el correo.';
+
+      this.cdr.markForCheck();
+      return;
+    }
+
+    if (
+      !selectedResource.active ||
+      selectedResource.stock < 1
+    ) {
+
+      this.error =
+        'El recurso seleccionado no tiene stock disponible.';
 
       this.cdr.markForCheck();
       return;
@@ -499,10 +764,18 @@ export class Bookings implements OnInit {
     this.error = '';
     this.success = '';
 
-    const bookingToCreate: Booking = {
+    // El backend recibira quantity = 1.
+    // El stock se descontara al aprobar.
+
+    const bookingToCreate: Booking & {
+      quantity: number
+    } = {
+
       userEmail: email,
-      resourceId,
+      resourceId: String(selectedResource.id),
+      quantity: 1,
       status: 'SOLICITADA'
+
     };
 
     this.cdr.markForCheck();
@@ -514,6 +787,7 @@ export class Bookings implements OnInit {
 
           this.saving = false;
           this.cdr.markForCheck();
+
         })
       )
       .subscribe({
@@ -521,7 +795,7 @@ export class Bookings implements OnInit {
         next: createdBooking => {
 
           this.success =
-            'Reserva creada correctamente.';
+            `Reserva creada correctamente para ${selectedResource.name}.`;
 
           if (createdBooking?.id != null) {
 
@@ -533,18 +807,28 @@ export class Bookings implements OnInit {
               createdBooking
             ];
 
+            // La nueva reserva aparece arriba.
+            this.bookings.sort((a, b) =>
+              Number(b.id ?? 0) -
+              Number(a.id ?? 0)
+            );
+
           } else {
 
             this.loadBookings();
+
           }
 
           this.newBooking = {
             userEmail: this.userEmail,
-            resourceId: 'LAB-REDES-01',
+            resourceId: String(selectedResource.id),
             status: 'SOLICITADA'
           };
 
+          this.loadCatalogResources();
+
           this.cdr.markForCheck();
+
         },
 
         error: err => {
@@ -558,12 +842,13 @@ export class Bookings implements OnInit {
             'No fue posible crear la reserva.';
 
           this.cdr.markForCheck();
+
         }
       });
   }
 
   // ==========================================
-  // 9. CAMBIAR ESTADO
+  // 16. CAMBIAR ESTADO DE RESERVA
   // ==========================================
 
   changeStatus(
@@ -582,9 +867,31 @@ export class Bookings implements OnInit {
       return;
     }
 
-    const bookingId = booking.id;
+    const bookingId =
+      booking.id;
+
+    // Las reservas antiguas pueden utilizar
+    // codigos como LAB-REDES-01.
+    // Catalogo requiere IDs numericos.
+
+    if (
+      newStatus === 'APROBADA' &&
+      !/^[1-9]\d*$/.test(
+        String(booking.resourceId ?? '')
+      )
+    ) {
+
+      this.error =
+        'Esta reserva utiliza un cÃ³digo antiguo. ' +
+        'Para descontar stock debes crear una ' +
+        'nueva reserva con un recurso del CatÃ¡logo.';
+
+      this.cdr.markForCheck();
+      return;
+    }
 
     this.updatingId = bookingId;
+
     this.error = '';
     this.success = '';
 
@@ -597,6 +904,7 @@ export class Bookings implements OnInit {
 
           this.updatingId = null;
           this.cdr.markForCheck();
+
         })
       )
       .subscribe({
@@ -617,9 +925,25 @@ export class Bookings implements OnInit {
           );
 
           this.success =
-            `Reserva #${bookingId} actualizada a ${this.formatStatus(newStatus)}.`;
+            `Reserva #${bookingId} actualizada a ` +
+            this.formatStatus(newStatus) + '.';
+
+          if (
+            [
+              'APROBADA',
+              'CANCELADA',
+              'DEVUELTA'
+            ].includes(newStatus)
+          ) {
+
+            // Consultar el stock actualizado
+            // directamente desde Catalogo.
+            this.loadCatalogResources();
+
+          }
 
           this.cdr.markForCheck();
+
         },
 
         error: err => {
@@ -633,12 +957,13 @@ export class Bookings implements OnInit {
             'No fue posible actualizar la reserva.';
 
           this.cdr.markForCheck();
+
         }
       });
   }
 
   // ==========================================
-  // 10. TRANSICIONES PERMITIDAS
+  // 17. TRANSICIONES PERMITIDAS
   // ==========================================
 
   getAvailableStatuses(
@@ -670,7 +995,9 @@ export class Bookings implements OnInit {
         ];
 
       case 'EN_USO':
-        return ['DEVUELTA'];
+        return [
+          'DEVUELTA'
+        ];
 
       default:
         return [];
@@ -678,7 +1005,7 @@ export class Bookings implements OnInit {
   }
 
   // ==========================================
-  // 11. PRESENTACION
+  // 18. FORMATO DE ESTADOS
   // ==========================================
 
   formatStatus(status: string): string {
@@ -738,11 +1065,17 @@ export class Bookings implements OnInit {
     }
   }
 
+  // ==========================================
+  // 19. IDENTIFICAR FILAS DE LA TABLA
+  // ==========================================
+
   trackBooking(
     index: number,
     booking: Booking
   ): number | string {
 
-    return booking.id ?? `row-${index}`;
+    return booking.id ??
+      `row-${index}`;
   }
 }
+

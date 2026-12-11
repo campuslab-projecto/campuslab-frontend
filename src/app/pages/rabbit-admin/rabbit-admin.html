@@ -1,46 +1,60 @@
 
 <section class="rabbit-page">
 
-  <!-- ENCABEZADO -->
+  <!-- ==========================================
+       ENCABEZADO
+       ========================================== -->
+
   <header class="page-header">
+    <div class="page-heading">
+      <div class="breadcrumb">
+        CampusLab <span>/</span> RabbitMQ Admin
+      </div>
 
-    <div>
-      <span class="eyebrow">
-        CAMPUSLAB / INFRAESTRUCTURA
-      </span>
-
-      <h2>RabbitMQ Admin</h2>
+      <h1>RabbitMQ Admin</h1>
 
       <p>
-        Consola de administración de mensajería,
-        colas, exchanges y bindings.
+        Consola de administración de colas, exchanges
+        y bindings de la plataforma CampusLab.
       </p>
     </div>
 
     <span class="admin-role" *ngIf="isAdmin">
-      <span class="role-dot"></span>
+      <span class="role-dot" aria-hidden="true"></span>
       Administrador
     </span>
-
   </header>
 
-  <!-- VERIFICACION DE PERMISOS -->
+  <!-- ==========================================
+       VERIFICACION DE PERMISOS
+       ========================================== -->
+
   <div
     *ngIf="checkingRole"
     class="info-banner"
     role="status">
 
+    <span class="loading-spinner"></span>
     Verificando permisos de Microsoft Entra ID...
+
   </div>
 
-  <!-- MENSAJES -->
+  <!-- ==========================================
+       MENSAJES DEL BACKEND
+       ========================================== -->
+
   <div
     *ngIf="error"
     class="error-message"
     role="alert">
 
-    <strong>Atención</strong>
-    <p>{{ error }}</p>
+    <span class="message-icon" aria-hidden="true">!</span>
+
+    <div>
+      <strong>Atención</strong>
+      <p>{{ error }}</p>
+    </div>
+
   </div>
 
   <div
@@ -48,133 +62,158 @@
     class="success-message"
     role="status">
 
-    <strong>Operación completada</strong>
-    <p>{{ success }}</p>
+    <span class="message-icon" aria-hidden="true">✓</span>
+
+    <div>
+      <strong>Operación completada</strong>
+      <p>{{ success }}</p>
+    </div>
+
   </div>
+
+  <!-- ==========================================
+       CONTENIDO EXCLUSIVO ADMIN
+       ========================================== -->
 
   <ng-container *ngIf="!checkingRole && isAdmin">
 
-    <!-- CONSOLA TECNICA -->
-    <section class="technical-console">
+    <!-- RESUMEN ADMINISTRATIVO -->
 
-      <div class="console-heading">
+    <section class="console-overview">
+
+      <div class="overview-heading">
+        <span class="overview-icon" aria-hidden="true">◎</span>
 
         <div>
-          <span class="console-eyebrow">
+          <span class="section-kicker">
             CLOUD NATIVE / MESSAGE BROKER
           </span>
 
-          <h3>Consola de mensajería</h3>
+          <h2>Consola de mensajería</h2>
 
           <p>
-            Operaciones administrativas conectadas
-            mediante API Gateway y BFF.
+            Operaciones administrativas enviadas
+            mediante el API Gateway y el BFF.
           </p>
         </div>
-
-        <div class="console-symbol" aria-hidden="true">
-          ◎
-        </div>
-
       </div>
 
-      <div class="console-grid">
-
-        <div class="console-metric">
-          <span class="console-metric-label">
-            Identidad
-          </span>
-
-          <strong>Microsoft Entra ID</strong>
-
-          <small>Rol ADMIN reconocido</small>
-        </div>
-
-        <div class="console-metric">
-          <span class="console-metric-label">
-            Operaciones exitosas
-          </span>
-
-          <strong>{{ successfulOperations }}</strong>
-
-          <small>Desde que abriste esta pantalla</small>
-        </div>
-
-        <div class="console-metric">
-          <span class="console-metric-label">
-            Operaciones fallidas
-          </span>
-
-          <strong>{{ failedOperations }}</strong>
-
-          <small>Desde que abriste esta pantalla</small>
-        </div>
-
-      </div>
-
-      <div class="console-footnote">
-        <span class="console-dot"></span>
-
-        Los contadores muestran solicitudes efectuadas
-        en esta sesión de pantalla, no métricas
-        históricas del broker.
+      <div class="overview-status">
+        <span class="status-dot" aria-hidden="true"></span>
+        Rol ADMIN reconocido
       </div>
 
     </section>
 
-    <!-- TITULO DE HERRAMIENTAS -->
-    <div class="section-heading">
+    <!-- INDICADORES DE LA SESION -->
 
-      <div>
-        <span class="section-kicker">
-          GESTIÓN DE RECURSOS
+    <div class="stats-grid">
+
+      <article class="stat-card">
+        <div class="stat-top">
+          <span class="stat-label">Autenticación</span>
+          <span class="stat-icon blue" aria-hidden="true">◇</span>
+        </div>
+
+        <strong class="stat-text">
+          Microsoft Entra ID
+        </strong>
+
+        <span class="stat-description">
+          Permisos administrativos reconocidos
         </span>
+      </article>
 
-        <h3>Herramientas administrativas</h3>
+      <article class="stat-card">
+        <div class="stat-top">
+          <span class="stat-label">Operaciones exitosas</span>
+          <span class="stat-icon green" aria-hidden="true">✓</span>
+        </div>
 
-        <p>
-          Crea y administra recursos de prueba
-          sin modificar componentes internos de CampusLab.
-        </p>
-      </div>
+        <strong class="stat-value">
+          {{ successfulOperations }}
+        </strong>
 
-      <span class="tools-tag">
-        3 MÓDULOS
-      </span>
+        <span class="stat-description">
+          Registradas en esta vista
+        </span>
+      </article>
+
+      <article class="stat-card">
+        <div class="stat-top">
+          <span class="stat-label">Operaciones fallidas</span>
+          <span class="stat-icon red" aria-hidden="true">!</span>
+        </div>
+
+        <strong class="stat-value">
+          {{ failedOperations }}
+        </strong>
+
+        <span class="stat-description">
+          Registradas en esta vista
+        </span>
+      </article>
 
     </div>
 
-    <!-- FORMULARIOS -->
+    <p class="metrics-note">
+      Los contadores corresponden a las últimas operaciones
+      registradas en esta pantalla, no a estadísticas
+      históricas de RabbitMQ.
+    </p>
+
+    <!-- ==========================================
+         HERRAMIENTAS ADMINISTRATIVAS
+         ========================================== -->
+
+    <div class="section-heading">
+      <div>
+        <span class="section-kicker">
+          GESTIÓN DE MENSAJERÍA
+        </span>
+
+        <h2>Herramientas administrativas</h2>
+
+        <p>
+          Gestiona recursos de prueba sin modificar
+          los componentes protegidos de CampusLab.
+        </p>
+      </div>
+
+      <span class="tools-tag">3 MÓDULOS</span>
+    </div>
+
     <div class="rabbit-grid">
 
-      <!-- ====================================
-           COLAS
-           ==================================== -->
+      <!-- ======================================
+           1. COLAS
+           ====================================== -->
+
       <section class="admin-card">
 
         <div class="card-heading">
+          <span class="module-icon queue-icon" aria-hidden="true">▤</span>
 
-          <div class="module-icon queue-icon">
-            ▤
-          </div>
-
-          <span class="section-tag">01 · QUEUES</span>
+          <span class="section-tag">
+            01 · QUEUES
+          </span>
 
           <h3>Colas</h3>
 
           <p>
-            Crea colas y administra recursos
-            de mensajería.
+            Crea y administra colas para el procesamiento
+            de mensajes de prueba.
           </p>
-
         </div>
 
         <div class="form-section-title">
-          <span class="section-dot"></span>
+          <span class="section-dot" aria-hidden="true"></span>
           Crear nueva cola
         </div>
 
-        <form (ngSubmit)="createQueue()">
+        <form
+          class="admin-form"
+          (ngSubmit)="createQueue()">
 
           <label for="queueName">
             Nombre de la cola
@@ -186,15 +225,14 @@
             type="text"
             [(ngModel)]="queueName"
             placeholder="q.campuslab.prueba"
-            required
-          />
+            autocomplete="off"
+            required>
 
           <label class="checkbox-line">
             <input
               type="checkbox"
               name="queueDurable"
-              [(ngModel)]="queueDurable"
-            />
+              [(ngModel)]="queueDurable">
 
             <span>Cola durable</span>
           </label>
@@ -204,12 +242,7 @@
             class="primary-button"
             [disabled]="loading || !queueName.trim()">
 
-            {{
-              loading
-                ? 'Procesando...'
-                : '+ Crear cola'
-            }}
-
+            {{ loading ? 'Procesando...' : '＋ Crear cola' }}
           </button>
 
         </form>
@@ -217,16 +250,18 @@
         <div class="danger-zone">
 
           <div class="danger-title">
-            <span>!</span>
+            <span aria-hidden="true">!</span>
             Zona de eliminación
           </div>
 
           <p>
             Eliminar una cola puede provocar
-            la pérdida de sus mensajes.
+            la pérdida de sus mensajes almacenados.
           </p>
 
-          <form (ngSubmit)="deleteQueue()">
+          <form
+            class="admin-form"
+            (ngSubmit)="deleteQueue()">
 
             <label for="deleteQueueName">
               Nombre de la cola
@@ -238,36 +273,30 @@
               type="text"
               [(ngModel)]="deleteQueueName"
               placeholder="q.campuslab.prueba"
-              required
-            />
+              autocomplete="off"
+              required>
 
             <button
-              class="danger-button"
               type="submit"
-              [disabled]="
-                loading ||
-                !deleteQueueName.trim()
-              ">
+              class="danger-button"
+              [disabled]="loading || !deleteQueueName.trim()">
 
-              Eliminar cola
+              {{ loading ? 'Procesando...' : '✕ Eliminar cola' }}
             </button>
 
           </form>
-
         </div>
 
       </section>
 
-      <!-- ====================================
-           EXCHANGES
-           ==================================== -->
+      <!-- ======================================
+           2. EXCHANGES
+           ====================================== -->
+
       <section class="admin-card">
 
         <div class="card-heading">
-
-          <div class="module-icon exchange-icon">
-            ◈
-          </div>
+          <span class="module-icon exchange-icon" aria-hidden="true">◈</span>
 
           <span class="section-tag">
             02 · EXCHANGES
@@ -276,18 +305,19 @@
           <h3>Exchanges</h3>
 
           <p>
-            Configura las reglas de enrutamiento
-            de mensajes.
+            Configura los puntos de intercambio
+            y las reglas de enrutamiento de mensajes.
           </p>
-
         </div>
 
         <div class="form-section-title">
-          <span class="section-dot"></span>
+          <span class="section-dot" aria-hidden="true"></span>
           Crear nuevo exchange
         </div>
 
-        <form (ngSubmit)="createExchange()">
+        <form
+          class="admin-form"
+          (ngSubmit)="createExchange()">
 
           <label for="exchangeName">
             Nombre del exchange
@@ -299,8 +329,8 @@
             type="text"
             [(ngModel)]="exchangeName"
             placeholder="campuslab.prueba.direct"
-            required
-          />
+            autocomplete="off"
+            required>
 
           <label for="exchangeType">
             Tipo de exchange
@@ -311,34 +341,18 @@
             name="exchangeType"
             [(ngModel)]="exchangeType">
 
-            <option value="direct">
-              Direct
-            </option>
-
-            <option value="topic">
-              Topic
-            </option>
-
-            <option value="fanout">
-              Fanout
-            </option>
+            <option value="direct">Direct</option>
+            <option value="topic">Topic</option>
+            <option value="fanout">Fanout</option>
 
           </select>
 
           <button
-            class="primary-button"
             type="submit"
-            [disabled]="
-              loading ||
-              !exchangeName.trim()
-            ">
+            class="primary-button"
+            [disabled]="loading || !exchangeName.trim()">
 
-            {{
-              loading
-                ? 'Procesando...'
-                : '+ Crear exchange'
-            }}
-
+            {{ loading ? 'Procesando...' : '＋ Crear exchange' }}
           </button>
 
         </form>
@@ -346,16 +360,18 @@
         <div class="danger-zone">
 
           <div class="danger-title">
-            <span>!</span>
+            <span aria-hidden="true">!</span>
             Zona de eliminación
           </div>
 
           <p>
-            Al eliminar un exchange se pueden
-            perder sus bindings asociados.
+            Eliminar un exchange puede afectar
+            los bindings asociados.
           </p>
 
-          <form (ngSubmit)="deleteExchange()">
+          <form
+            class="admin-form"
+            (ngSubmit)="deleteExchange()">
 
             <label for="deleteExchangeName">
               Nombre del exchange
@@ -367,36 +383,30 @@
               type="text"
               [(ngModel)]="deleteExchangeName"
               placeholder="campuslab.prueba.direct"
-              required
-            />
+              autocomplete="off"
+              required>
 
             <button
-              class="danger-button"
               type="submit"
-              [disabled]="
-                loading ||
-                !deleteExchangeName.trim()
-              ">
+              class="danger-button"
+              [disabled]="loading || !deleteExchangeName.trim()">
 
-              Eliminar exchange
+              {{ loading ? 'Procesando...' : '✕ Eliminar exchange' }}
             </button>
 
           </form>
-
         </div>
 
       </section>
 
-      <!-- ====================================
-           BINDINGS
-           ==================================== -->
+      <!-- ======================================
+           3. BINDINGS
+           ====================================== -->
+
       <section class="admin-card">
 
         <div class="card-heading">
-
-          <div class="module-icon binding-icon">
-            ⑂
-          </div>
+          <span class="module-icon binding-icon" aria-hidden="true">⑂</span>
 
           <span class="section-tag">
             03 · BINDINGS
@@ -406,17 +416,18 @@
 
           <p>
             Conecta exchanges y colas
-            usando routing keys.
+            mediante sus routing keys.
           </p>
-
         </div>
 
         <div class="form-section-title">
-          <span class="section-dot"></span>
+          <span class="section-dot" aria-hidden="true"></span>
           Configurar binding
         </div>
 
-        <form (ngSubmit)="createBinding()">
+        <form
+          class="admin-form"
+          (ngSubmit)="createBinding()">
 
           <label for="bindingQueueName">
             Nombre de la cola
@@ -428,8 +439,8 @@
             type="text"
             [(ngModel)]="bindingQueueName"
             placeholder="q.campuslab.prueba"
-            required
-          />
+            autocomplete="off"
+            required>
 
           <label for="bindingExchangeName">
             Nombre del exchange
@@ -441,8 +452,8 @@
             type="text"
             [(ngModel)]="bindingExchangeName"
             placeholder="campuslab.prueba.direct"
-            required
-          />
+            autocomplete="off"
+            required>
 
           <label for="bindingExchangeType">
             Tipo de exchange
@@ -456,7 +467,6 @@
             <option value="direct">Direct</option>
             <option value="topic">Topic</option>
             <option value="fanout">Fanout</option>
-
           </select>
 
           <label for="bindingRoutingKey">
@@ -469,23 +479,23 @@
             type="text"
             [(ngModel)]="bindingRoutingKey"
             placeholder="prueba.creada"
-          />
+            autocomplete="off">
 
           <button
-            class="primary-button"
             type="submit"
+            class="primary-button"
             [disabled]="
               loading ||
               !bindingQueueName.trim() ||
               !bindingExchangeName.trim()
             ">
 
-            Crear binding
+            {{ loading ? 'Procesando...' : '＋ Crear binding' }}
           </button>
 
           <button
-            class="danger-button binding-delete"
             type="button"
+            class="danger-button binding-delete"
             (click)="deleteBinding()"
             [disabled]="
               loading ||
@@ -493,52 +503,59 @@
               !bindingExchangeName.trim()
             ">
 
-            Eliminar binding
+            {{ loading ? 'Procesando...' : '✕ Eliminar binding' }}
           </button>
 
         </form>
 
         <p class="binding-help">
-          Para eliminar, utiliza los mismos datos
-          del binding y confirma la operación.
+          Para eliminar un binding, utiliza los mismos
+          datos con los que fue configurado.
+          La eliminación requiere confirmación.
         </p>
 
       </section>
 
     </div>
 
-    <!-- ====================================
-         ACTIVIDAD LOCAL
-         ==================================== -->
+    <!-- ==========================================
+         OPERACIONES DE ESTA SESION
+         ========================================== -->
+
     <section class="activity-card">
 
       <div class="activity-header">
-
         <div>
           <span class="section-kicker">
             ACTIVIDAD DE LA PANTALLA
           </span>
 
-          <h3>Operaciones de esta sesión</h3>
+          <h2>Operaciones de esta sesión</h2>
 
           <p>
             Resultados de las operaciones ejecutadas
-            desde esta vista.
+            desde esta consola.
           </p>
         </div>
 
         <span class="activity-counter">
           {{ operations.length }} registro(s)
         </span>
-
       </div>
 
       <div
         *ngIf="operations.length === 0"
         class="activity-empty">
 
-        Todavía no has realizado operaciones
-        administrativas en esta pantalla.
+        <span class="activity-empty-icon" aria-hidden="true">▤</span>
+
+        <strong>Sin operaciones registradas</strong>
+
+        <p>
+          Las operaciones realizadas desde esta pantalla
+          aparecerán aquí.
+        </p>
+
       </div>
 
       <div
@@ -554,11 +571,11 @@
             [class.activity-failed]="!operation.success">
 
             {{ operation.success ? '✓' : '!' }}
-
           </span>
 
           <div class="activity-details">
             <strong>{{ operation.message }}</strong>
+
             <span>
               {{ operation.date | date:'dd/MM/yyyy HH:mm:ss' }}
             </span>
@@ -569,26 +586,31 @@
             [class.result-failed]="!operation.success">
 
             {{ operation.success ? 'Éxito' : 'Error' }}
-
           </span>
 
         </div>
-
       </div>
 
     </section>
 
-    <!-- SEGURIDAD -->
+    <!-- ==========================================
+         SEGURIDAD
+         ========================================== -->
+
     <div class="security-note">
 
-      <strong>Seguridad de infraestructura</strong>
+      <span class="security-icon" aria-hidden="true">◇</span>
 
-      <p>
-        Los recursos internos protegidos de CampusLab
-        no deben modificarse desde esta consola.
-        Las operaciones requieren autenticación JWT
-        y autorización ADMIN en el backend.
-      </p>
+      <div>
+        <strong>Seguridad de infraestructura</strong>
+
+        <p>
+          Los componentes internos protegidos de CampusLab
+          no deben modificarse desde esta consola.
+          Las operaciones requieren autenticación y
+          autorización del rol ADMIN en el backend.
+        </p>
+      </div>
 
     </div>
 

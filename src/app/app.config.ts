@@ -1,5 +1,11 @@
 
-import { ApplicationConfig, importProvidersFrom } from '@angular/core';
+import {
+  ApplicationConfig,
+  importProvidersFrom,
+  inject,
+  provideAppInitializer
+} from '@angular/core';
+
 import { provideRouter } from '@angular/router';
 
 import {
@@ -35,43 +41,55 @@ import {
   loginRequest
 } from './auth-config';
 
-
 // ==========================================
-// 1. CREAR INSTANCIA DE MICROSOFT MSAL
+// 1. CREAR INSTANCIA MICROSOFT MSAL
 // ==========================================
 
-export function MSALInstanceFactory(): IPublicClientApplication {
+export function MSALInstanceFactory():
+  IPublicClientApplication {
 
   return new PublicClientApplication(msalConfig);
-
 }
 
+// ==========================================
+// 2. INICIALIZAR MSAL ANTES DE USARLO
+// ==========================================
+
+export function initializeMsal():
+  Promise<void> {
+
+  const msalInstance =
+    inject<IPublicClientApplication>(MSAL_INSTANCE);
+
+  return msalInstance.initialize();
+}
 
 // ==========================================
-// 2. PROTEGER LAS RUTAS DE ANGULAR
+// 3. PROTEGER LAS RUTAS DE ANGULAR
 // ==========================================
 
-export function MSALGuardConfigFactory(): MsalGuardConfiguration {
+export function MSALGuardConfigFactory():
+  MsalGuardConfiguration {
 
   return {
     interactionType: InteractionType.Redirect,
     authRequest: loginRequest,
     loginFailedRoute: '/login'
   };
-
 }
 
-
 // ==========================================
-// 3. CONFIGURAR INTERCEPTOR JWT
+// 4. CONFIGURAR INTERCEPTOR JWT
 // ==========================================
 
-export function MSALInterceptorConfigFactory(): MsalInterceptorConfiguration {
+export function MSALInterceptorConfigFactory():
+  MsalInterceptorConfiguration {
 
-  const protectedResourceMap = new Map<string, Array<string>>();
+  const protectedResourceMap =
+    new Map<string, Array<string>>();
 
   // ------------------------------------------
-  // RESERVAS EN AWS
+  // RESERVAS
   // ------------------------------------------
 
   protectedResourceMap.set(
@@ -79,10 +97,8 @@ export function MSALInterceptorConfigFactory(): MsalInterceptorConfiguration {
     protectedResources.api.scopes
   );
 
-
   // ------------------------------------------
-  // TODAS LAS SUBRUTAS DEL BFF EN AWS
-  // Reservas, RabbitMQ, etc.
+  // SUBRUTAS DEL BFF LOCAL Y AWS
   // ------------------------------------------
 
   protectedResourceMap.set(
@@ -90,10 +106,8 @@ export function MSALInterceptorConfigFactory(): MsalInterceptorConfiguration {
     protectedResources.api.scopes
   );
 
-
   // ------------------------------------------
-  // AUDITORIA EN EL BFF LOCAL
-  // http://localhost:8080/api/audit
+  // AUDITORIA EN BFF LOCAL
   // ------------------------------------------
 
   protectedResourceMap.set(
@@ -101,58 +115,70 @@ export function MSALInterceptorConfigFactory(): MsalInterceptorConfiguration {
     protectedResources.api.scopes
   );
 
+  // ------------------------------------------
+  // PRUEBA AUTENTICADA DEL BFF
+  // ------------------------------------------
+
+  protectedResourceMap.set(
+    '/bff-test/*',
+    protectedResources.api.scopes
+  );
 
   return {
     interactionType: InteractionType.Redirect,
     protectedResourceMap
   };
-
 }
 
-
 // ==========================================
-// 4. CONFIGURACION PRINCIPAL DE ANGULAR
+// 5. CONFIGURACION PRINCIPAL DE ANGULAR
 // ==========================================
 
 export const appConfig: ApplicationConfig = {
 
   providers: [
 
-    // Rutas de Angular
+    // Rutas de Angular.
     provideRouter(routes),
 
-    // Cliente HTTP con interceptores
-    provideHttpClient(withInterceptorsFromDi()),
+    // Cliente HTTP con interceptores.
+    provideHttpClient(
+      withInterceptorsFromDi()
+    ),
 
-    // Modulo de Microsoft MSAL
+    // Modulo de Microsoft MSAL.
     importProvidersFrom(MsalModule),
 
-    // Instancia MSAL
+    // Instancia compartida de MSAL.
     {
       provide: MSAL_INSTANCE,
       useFactory: MSALInstanceFactory
     },
 
-    // Configuracion de rutas protegidas
+    // Inicializar MSAL antes de completar
+    // el arranque de la aplicacion.
+    provideAppInitializer(initializeMsal),
+
+    // Configuracion de rutas protegidas.
     {
       provide: MSAL_GUARD_CONFIG,
       useFactory: MSALGuardConfigFactory
     },
 
-    // Configuracion del interceptor JWT
+    // Configuracion del interceptor JWT.
     {
       provide: MSAL_INTERCEPTOR_CONFIG,
       useFactory: MSALInterceptorConfigFactory
     },
 
-    // Registrar interceptor MSAL
+    // Registrar interceptor MSAL.
     {
       provide: HTTP_INTERCEPTORS,
       useClass: MsalInterceptor,
       multi: true
     },
 
-    // Servicios MSAL
+    // Servicios MSAL.
     MsalService,
     MsalGuard,
     MsalBroadcastService

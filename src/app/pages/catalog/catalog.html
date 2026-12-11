@@ -1,0 +1,454 @@
+
+<section class="catalog-page">
+
+  <!-- =====================================
+       ENCABEZADO
+       ===================================== -->
+
+  <header class="catalog-header">
+
+    <div class="catalog-heading">
+      <div class="breadcrumb">
+        CampusLab <span>/</span> Catálogo
+      </div>
+
+      <h1>Catálogo de recursos</h1>
+
+      <p>
+        Consulta y administra los recursos académicos
+        disponibles en CampusLab.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      class="refresh-button"
+      (click)="refresh()"
+      [disabled]="refreshing || loading">
+
+      <span aria-hidden="true">↻</span>
+
+      {{ refreshing ? 'Actualizando...' : 'Actualizar recursos' }}
+    </button>
+
+  </header>
+
+  <!-- =====================================
+       INDICADORES
+       ===================================== -->
+
+  <div class="stats-grid">
+
+    <article class="stat-card">
+
+      <div class="stat-top">
+        <span class="stat-label">Recursos registrados</span>
+        <span class="stat-icon blue" aria-hidden="true">▤</span>
+      </div>
+
+      <strong class="stat-value">
+        {{ loading ? '—' : (totalResources | number) }}
+      </strong>
+
+      <span class="stat-description">
+        Recursos del catálogo consultado
+      </span>
+
+    </article>
+
+    <article class="stat-card">
+
+      <div class="stat-top">
+        <span class="stat-label">Con disponibilidad</span>
+        <span class="stat-icon green" aria-hidden="true">✓</span>
+      </div>
+
+      <strong class="stat-value">
+        {{ loading ? '—' : (availableResources | number) }}
+      </strong>
+
+      <span class="stat-description">
+        Recursos con stock mayor a cero
+      </span>
+
+    </article>
+
+    <article class="stat-card">
+
+      <div class="stat-top">
+        <span class="stat-label">Sin disponibilidad</span>
+        <span class="stat-icon amber" aria-hidden="true">◷</span>
+      </div>
+
+      <strong class="stat-value">
+        {{ loading ? '—' : (unavailableResources | number) }}
+      </strong>
+
+      <span class="stat-description">
+        Recursos con stock igual a cero
+      </span>
+
+    </article>
+
+    <article class="stat-card">
+
+      <div class="stat-top">
+        <span class="stat-label">Unidades disponibles</span>
+        <span class="stat-icon cyan" aria-hidden="true">◇</span>
+      </div>
+
+      <strong class="stat-value">
+        {{ loading ? '—' : (totalAvailableStock | number) }}
+      </strong>
+
+      <span class="stat-description">
+        Suma del stock de los recursos
+      </span>
+
+    </article>
+
+  </div>
+
+  <!-- =====================================
+       MENSAJES
+       ===================================== -->
+
+  <div
+    *ngIf="successMessage"
+    class="catalog-message success"
+    role="status">
+
+    <span class="message-icon" aria-hidden="true">✓</span>
+
+    <div>
+      {{ successMessage }}
+    </div>
+
+  </div>
+
+  <div
+    *ngIf="error"
+    class="catalog-message error"
+    role="alert">
+
+    <span class="message-icon" aria-hidden="true">!</span>
+
+    <div class="message-body">
+      <strong>No se pudo completar la operación</strong>
+      <p>{{ error }}</p>
+    </div>
+
+    <button
+      type="button"
+      class="message-retry"
+      (click)="refresh()"
+      [disabled]="refreshing">
+      Reintentar
+    </button>
+
+  </div>
+
+  <!-- =====================================
+       CREAR RECURSO - SOLO ADMIN
+       ===================================== -->
+
+  <section
+    class="catalog-panel create-panel"
+    *ngIf="isAdmin">
+
+    <div class="panel-header">
+
+      <div>
+        <div class="section-eyebrow">
+          ADMINISTRACIÓN
+        </div>
+
+        <h2>Registrar nuevo recurso</h2>
+
+        <p>
+          Incorpora laboratorios, equipos e insumos
+          al catálogo institucional.
+        </p>
+      </div>
+
+      <div class="panel-icon" aria-hidden="true">
+        ＋
+      </div>
+
+    </div>
+
+    <form
+      class="catalog-form"
+      #resourceForm="ngForm"
+      (ngSubmit)="createResource()">
+
+      <div class="form-field name-field">
+
+        <label for="resource-name">
+          Nombre del recurso
+        </label>
+
+        <input
+          id="resource-name"
+          name="resourceName"
+          type="text"
+          [(ngModel)]="form.name"
+          placeholder="Ej: LAB-REDES-01"
+          maxlength="150"
+          autocomplete="off"
+          required>
+
+        <small>
+          Utiliza un nombre que permita identificar el recurso.
+        </small>
+
+      </div>
+
+      <div class="form-field">
+
+        <label for="resource-type">
+          Tipo de recurso
+        </label>
+
+        <select
+          id="resource-type"
+          name="resourceType"
+          [(ngModel)]="form.type"
+          required>
+
+          <option
+            *ngFor="let type of resourceTypes"
+            [value]="type">
+            {{ type }}
+          </option>
+
+        </select>
+
+      </div>
+
+      <div class="form-field">
+
+        <label for="resource-stock">
+          Stock inicial
+        </label>
+
+        <input
+          id="resource-stock"
+          name="resourceStock"
+          type="number"
+          min="0"
+          step="1"
+          [(ngModel)]="form.stock"
+          required>
+
+      </div>
+
+      <div class="form-actions">
+
+        <button
+          type="submit"
+          class="primary-button"
+          [disabled]="saving || resourceForm.invalid">
+
+          <span aria-hidden="true">
+            {{ saving ? '◷' : '＋' }}
+          </span>
+
+          {{ saving ? 'Guardando...' : 'Registrar recurso' }}
+
+        </button>
+
+      </div>
+
+    </form>
+
+  </section>
+
+  <!-- =====================================
+       LISTADO DE RECURSOS
+       ===================================== -->
+
+  <section class="catalog-panel resources-panel">
+
+    <div class="panel-header resources-heading">
+
+      <div>
+        <div class="section-eyebrow">
+          INVENTARIO ACADÉMICO
+        </div>
+
+        <h2>Recursos del catálogo</h2>
+
+        <p>
+          Inventario obtenido desde el servicio de Catálogo.
+        </p>
+      </div>
+
+      <span class="count-tag" *ngIf="!loading">
+        {{ totalResources }} recursos
+      </span>
+
+    </div>
+
+    <!-- CARGA INICIAL -->
+
+    <div
+      class="empty-state"
+      *ngIf="loading"
+      role="status">
+
+      <span class="loading-spinner"></span>
+
+      <strong>Cargando recursos</strong>
+
+      <p>
+        Consultando el inventario de CampusLab.
+      </p>
+
+    </div>
+
+    <!-- ESTADO VACÍO -->
+
+    <div
+      class="empty-state"
+      *ngIf="!loading && resources.length === 0">
+
+      <span class="empty-icon" aria-hidden="true">▤</span>
+
+      <strong>No hay recursos para mostrar</strong>
+
+      <p>
+        No se recibieron recursos activos
+        en la última consulta.
+      </p>
+
+      <p *ngIf="isAdmin">
+        Puedes registrar un recurso utilizando
+        el formulario superior.
+      </p>
+
+    </div>
+
+    <!-- TARJETAS REALES -->
+
+    <div
+      class="catalog-grid"
+      *ngIf="!loading && resources.length > 0">
+
+      <article
+        class="resource-card"
+        *ngFor="let resource of resources; trackBy: trackResource">
+
+        <div class="resource-top">
+
+          <div class="resource-identity">
+
+            <span class="resource-icon" aria-hidden="true">
+              {{ resource.type === 'LABORATORIO'
+                  ? '▤'
+                  : resource.type === 'EQUIPO'
+                    ? '◇'
+                    : '▣' }}
+            </span>
+
+            <div class="resource-heading">
+
+              <h3>{{ resource.name }}</h3>
+
+              <span class="resource-type">
+                {{ resource.type }}
+              </span>
+
+            </div>
+
+          </div>
+
+          <span
+            class="resource-badge"
+            [class.empty]="resource.stock <= 0">
+
+            <span class="status-dot" aria-hidden="true"></span>
+
+            {{ resource.stock > 0 ? 'Disponible' : 'Sin stock' }}
+
+          </span>
+
+        </div>
+
+        <div class="resource-detail">
+
+          <span class="detail-label">
+            Identificador del recurso
+          </span>
+
+          <strong class="detail-value">
+            #{{ resource.id }}
+          </strong>
+
+        </div>
+
+        <div class="stock-section">
+
+          <span class="stock-label">
+            Stock registrado
+          </span>
+
+          <div class="stock-amount">
+            <strong>{{ resource.stock | number }}</strong>
+            <span>unidades</span>
+          </div>
+
+        </div>
+
+        <!-- ACCIONES EXCLUSIVAS ADMIN -->
+
+        <div
+          class="resource-actions"
+          *ngIf="isAdmin">
+
+          <span class="action-hint">
+            Administración
+          </span>
+
+          <button
+            type="button"
+            class="deactivate-button"
+            (click)="deleteResource(resource)"
+            [disabled]="deletingId !== null || saving"
+            [attr.aria-label]="'Desactivar recurso ' + resource.name">
+
+            {{
+              deletingId === resource.id
+                ? 'Desactivando...'
+                : '✕ Desactivar'
+            }}
+
+          </button>
+
+        </div>
+
+      </article>
+
+    </div>
+
+    <div class="resources-footer">
+
+      <span>
+        <span class="footer-dot" aria-hidden="true"></span>
+        Información obtenida del servicio Catálogo
+      </span>
+
+      <span *ngIf="lastUpdated">
+        Última actualización:
+        {{ lastUpdated | date:'dd/MM/yyyy HH:mm:ss' }}
+      </span>
+
+      <span>
+        Actualización automática cada 5 segundos
+      </span>
+
+    </div>
+
+  </section>
+
+</section>

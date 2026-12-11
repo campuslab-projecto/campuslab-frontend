@@ -1,94 +1,53 @@
 
 <section class="reports-page">
 
-  <!-- ENCABEZADO -->
+  <!-- ==========================================
+       ENCABEZADO
+       ========================================== -->
+
   <header class="page-header">
 
-    <div>
-      <span class="eyebrow">
-        CAMPUSLAB / ANALÍTICA
-      </span>
+    <div class="page-heading">
 
-      <h2>Reportería Kafka</h2>
+      <div class="breadcrumb">
+        CampusLab <span>/</span> Reportes y KPIs
+      </div>
+
+      <h1>Reportes y KPIs</h1>
 
       <p>
-        Consulta los indicadores generados a partir
-        de los eventos procesados por ms-report.
+        Consulta los indicadores académicos generados
+        a partir de los eventos procesados por ms-report.
       </p>
+
     </div>
 
     <span class="read-only">
+      <span aria-hidden="true">◉</span>
       Solo lectura
     </span>
 
   </header>
 
-  <!-- CONSOLA TECNICA -->
-  <section class="report-console">
+  <!-- ==========================================
+       BARRA DE CONSULTA
+       ========================================== -->
 
-    <div class="console-heading">
+  <section class="report-toolbar">
 
-      <div>
-        <span class="console-eyebrow">
-          CLOUD NATIVE / EVENT STREAMING
-        </span>
+    <div class="toolbar-information">
 
-        <h3>Procesamiento de eventos</h3>
-
-        <p>
-          Reportería consume eventos de reservas y
-          ocupación publicados en Apache Kafka.
-        </p>
-      </div>
-
-      <div class="console-icon">◈</div>
-
-    </div>
-
-    <div class="flow-grid">
-
-      <div class="flow-step">
-        <span>01</span>
-        <strong>ms-bookings</strong>
-        <small>Publica eventos</small>
-      </div>
-
-      <div class="flow-step">
-        <span>02</span>
-        <strong>Apache Kafka</strong>
-        <small>Distribuye eventos</small>
-      </div>
-
-      <div class="flow-step">
-        <span>03</span>
-        <strong>ms-report</strong>
-        <small>Consume y registra</small>
-      </div>
-
-    </div>
-
-    <p class="console-note">
-      Los indicadores se calculan con los registros
-      disponibles en ms-report. No son métricas
-      continuas en tiempo real.
-    </p>
-
-  </section>
-
-  <!-- BARRA DE ACCIONES -->
-  <div class="section-heading">
-
-    <div>
-      <span class="section-kicker">
-        INDICADORES
+      <span class="toolbar-icon" aria-hidden="true">
+        ▤
       </span>
 
-      <h3>Resumen de eventos procesados</h3>
+      <div>
+        <strong>Resumen de reportería</strong>
+        <span>
+          Datos consultados desde el servicio de Reportes
+        </span>
+      </div>
 
-      <p *ngIf="lastUpdated">
-        Última consulta:
-        {{ lastUpdated | date:'dd/MM/yyyy HH:mm:ss' }}
-      </p>
     </div>
 
     <button
@@ -97,93 +56,235 @@
       (click)="loadReports()"
       [disabled]="loading">
 
-      {{ loading ? 'Consultando...' : '↻ Actualizar indicadores' }}
+      <span aria-hidden="true">↻</span>
+
+      {{
+        loading
+          ? 'Consultando...'
+          : 'Actualizar indicadores'
+      }}
 
     </button>
 
-  </div>
+  </section>
 
-  <!-- ERROR -->
+  <!-- ==========================================
+       MENSAJES
+       ========================================== -->
+
   <div
     class="error-state"
     role="alert"
     *ngIf="error">
 
-    {{ error }}
+    <span class="message-icon" aria-hidden="true">!</span>
+
+    <div class="message-content">
+      <strong>No se pudieron cargar los reportes</strong>
+      <p>{{ error }}</p>
+    </div>
+
+    <button
+      type="button"
+      class="retry-btn"
+      (click)="loadReports()"
+      [disabled]="loading">
+      Reintentar
+    </button>
 
   </div>
 
-  <!-- CARGA -->
   <div
     *ngIf="loading"
     class="loading-state"
     role="status">
 
-    Consultando indicadores de ms-report...
+    <span class="loading-spinner"></span>
+
+    <div>
+      <strong>Consultando indicadores</strong>
+      <p>Obteniendo los registros disponibles en ms-report.</p>
+    </div>
 
   </div>
 
-  <!-- METRICAS -->
-  <div class="stats-grid">
+  <!-- ==========================================
+       INDICADORES PRINCIPALES
+       ========================================== -->
 
-    <article class="stat-card">
-      <span class="stat-icon">▦</span>
-      <span class="stat-label">Eventos procesados</span>
-      <strong class="stat-value">
-        {{ loaded && kpis ? (kpis.totalEventos | number) : '—' }}
-      </strong>
-      <span class="stat-description">
-        Registros disponibles en Reportería
+  <section class="metrics-section">
+
+    <div class="section-heading">
+
+      <div>
+        <span class="section-kicker">
+          ANALÍTICA DE EVENTOS
+        </span>
+
+        <h2>Indicadores generales</h2>
+
+        <p>
+          Resumen calculado con los eventos registrados
+          por el microservicio de Reportería.
+        </p>
+      </div>
+
+      <span class="section-tag">
+        DATOS DEL SERVICIO
       </span>
-    </article>
 
-    <article class="stat-card">
-      <span class="stat-icon">◈</span>
-      <span class="stat-label">Reservas distintas</span>
-      <strong class="stat-value">
-        {{ loaded && kpis ? (kpis.reservasDistintas | number) : '—' }}
-      </strong>
-      <span class="stat-description">
-        Identificadores de reserva únicos
-      </span>
-    </article>
+    </div>
 
-    <article class="stat-card">
-      <span class="stat-icon">↗</span>
-      <span class="stat-label">Eventos de reservas</span>
-      <strong class="stat-value">
-        {{ loaded && kpis ? (kpis.eventosReservas | number) : '—' }}
-      </strong>
-      <span class="stat-description">
-        Eventos del tópico de reservas
-      </span>
-    </article>
+    <div class="stats-grid">
 
-    <article class="stat-card">
-      <span class="stat-icon">◎</span>
-      <span class="stat-label">Eventos de ocupación</span>
-      <strong class="stat-value">
-        {{ loaded && kpis ? (kpis.eventosOcupacion | number) : '—' }}
-      </strong>
-      <span class="stat-description">
-        Eventos del tópico de ocupación
-      </span>
-    </article>
+      <!-- EVENTOS PROCESADOS -->
 
-    <article class="stat-card">
-      <span class="stat-icon">▤</span>
-      <span class="stat-label">Recursos distintos</span>
-      <strong class="stat-value">
-        {{ loaded && kpis ? (kpis.recursosDistintos | number) : '—' }}
-      </strong>
-      <span class="stat-description">
-        Recursos identificados en los eventos
-      </span>
-    </article>
+      <article class="stat-card">
 
-  </div>
+        <div class="stat-top">
+          <span class="stat-label">
+            Eventos procesados
+          </span>
 
-  <!-- RECURSOS -->
+          <span class="stat-icon blue" aria-hidden="true">
+            ▤
+          </span>
+        </div>
+
+        <strong class="stat-value">
+          {{
+            loaded && kpis
+              ? (kpis.totalEventos | number)
+              : '—'
+          }}
+        </strong>
+
+        <span class="stat-description">
+          Registros disponibles en Reportería
+        </span>
+
+      </article>
+
+      <!-- RESERVAS DISTINTAS -->
+
+      <article class="stat-card">
+
+        <div class="stat-top">
+          <span class="stat-label">
+            Reservas distintas
+          </span>
+
+          <span class="stat-icon green" aria-hidden="true">
+            ◈
+          </span>
+        </div>
+
+        <strong class="stat-value">
+          {{
+            loaded && kpis
+              ? (kpis.reservasDistintas | number)
+              : '—'
+          }}
+        </strong>
+
+        <span class="stat-description">
+          Identificadores de reserva únicos
+        </span>
+
+      </article>
+
+      <!-- EVENTOS DE RESERVAS -->
+
+      <article class="stat-card">
+
+        <div class="stat-top">
+          <span class="stat-label">
+            Eventos de reservas
+          </span>
+
+          <span class="stat-icon amber" aria-hidden="true">
+            ↗
+          </span>
+        </div>
+
+        <strong class="stat-value">
+          {{
+            loaded && kpis
+              ? (kpis.eventosReservas | number)
+              : '—'
+          }}
+        </strong>
+
+        <span class="stat-description">
+          Eventos del tópico de reservas
+        </span>
+
+      </article>
+
+      <!-- EVENTOS DE OCUPACION -->
+
+      <article class="stat-card">
+
+        <div class="stat-top">
+          <span class="stat-label">
+            Eventos de ocupación
+          </span>
+
+          <span class="stat-icon cyan" aria-hidden="true">
+            ◎
+          </span>
+        </div>
+
+        <strong class="stat-value">
+          {{
+            loaded && kpis
+              ? (kpis.eventosOcupacion | number)
+              : '—'
+          }}
+        </strong>
+
+        <span class="stat-description">
+          Eventos del tópico de ocupación
+        </span>
+
+      </article>
+
+      <!-- RECURSOS DISTINTOS -->
+
+      <article class="stat-card">
+
+        <div class="stat-top">
+          <span class="stat-label">
+            Recursos distintos
+          </span>
+
+          <span class="stat-icon violet" aria-hidden="true">
+            ▦
+          </span>
+        </div>
+
+        <strong class="stat-value">
+          {{
+            loaded && kpis
+              ? (kpis.recursosDistintos | number)
+              : '—'
+          }}
+        </strong>
+
+        <span class="stat-description">
+          Recursos identificados en los eventos
+        </span>
+
+      </article>
+
+    </div>
+
+  </section>
+
+  <!-- ==========================================
+       TABLA DE RECURSOS
+       ========================================== -->
+
   <section class="report-panel">
 
     <div class="panel-heading">
@@ -193,35 +294,70 @@
           ANÁLISIS DE USO
         </span>
 
-        <h3>Recursos más utilizados</h3>
+        <h2>Recursos más utilizados</h2>
 
         <p>
-          Resultados de los últimos siete días,
-          calculados por el microservicio de Reportes.
+          Resultados de los últimos siete días
+          calculados por ms-report.
         </p>
       </div>
 
+      <span class="period-tag">
+        Últimos 7 días
+      </span>
+
     </div>
+
+    <!-- ESPERANDO DATOS -->
 
     <div
-      *ngIf="loaded && topResources.length === 0"
-      class="empty-state">
+      class="empty-state"
+      *ngIf="!loaded && !loading && !error">
 
-      No hay recursos con registros de uso
-      durante los últimos siete días.
+      <span class="empty-symbol" aria-hidden="true">
+        ▤
+      </span>
+
+      <strong>Sin consulta disponible</strong>
+
+      <p>
+        Actualiza los indicadores para consultar
+        los registros de Reportería.
+      </p>
 
     </div>
+
+    <!-- SIN RECURSOS -->
+
+    <div
+      class="empty-state"
+      *ngIf="loaded && topResources.length === 0">
+
+      <span class="empty-symbol" aria-hidden="true">
+        ▤
+      </span>
+
+      <strong>No hay registros de uso</strong>
+
+      <p>
+        El servicio no devolvió recursos con
+        registros de uso durante los últimos siete días.
+      </p>
+
+    </div>
+
+    <!-- TABLA -->
 
     <div
       class="table-wrapper"
       *ngIf="loaded && topResources.length > 0">
 
-      <table>
+      <table class="resources-table">
 
         <thead>
           <tr>
-            <th>Recurso</th>
-            <th>Total de reservas</th>
+            <th scope="col">RECURSO</th>
+            <th scope="col">TOTAL DE RESERVAS</th>
           </tr>
         </thead>
 
@@ -234,13 +370,31 @@
             ">
 
             <td>
-              <strong>{{ resource.resourceId }}</strong>
+
+              <div class="resource-identity">
+
+                <span class="resource-icon" aria-hidden="true">
+                  ▤
+                </span>
+
+                <div>
+                  <strong>{{ resource.resourceId }}</strong>
+
+                  <span class="resource-caption">
+                    Identificador del recurso
+                  </span>
+                </div>
+
+              </div>
+
             </td>
 
             <td>
+
               <span class="value-pill">
                 {{ resource.totalReservas | number }}
               </span>
+
             </td>
 
           </tr>
@@ -251,17 +405,134 @@
 
     </div>
 
+    <div class="panel-footer">
+
+      <span>
+        Datos entregados por ms-report
+      </span>
+
+      <span *ngIf="lastUpdated">
+        Última consulta:
+        {{ lastUpdated | date:'dd/MM/yyyy HH:mm:ss' }}
+      </span>
+
+    </div>
+
   </section>
 
-  <div class="info-note">
-    <strong>Información técnica</strong>
+  <!-- ==========================================
+       FLUJO TECNICO KAFKA
+       ========================================== -->
 
-    <p>
-      Esta pantalla muestra datos reales consultados
-      desde el BFF. Los indicadores reflejan registros
-      persistidos por ms-report y no reemplazan una
-      inspección directa de Kafka o de sus consumer groups.
-    </p>
+  <section class="report-panel flow-panel">
+
+    <div class="panel-heading">
+
+      <div>
+        <span class="section-kicker">
+          ARQUITECTURA CLOUD NATIVE
+        </span>
+
+        <h2>Procesamiento de eventos</h2>
+
+        <p>
+          Flujo de publicación y consumo utilizado
+          por la reportería de CampusLab.
+        </p>
+      </div>
+
+      <span class="architecture-tag">
+        KAFKA
+      </span>
+
+    </div>
+
+    <div class="flow-grid">
+
+      <div class="flow-step">
+
+        <span class="step-number">01</span>
+
+        <div class="step-icon" aria-hidden="true">
+          ▤
+        </div>
+
+        <strong>ms-bookings</strong>
+
+        <small>
+          Publica eventos de reservas
+        </small>
+
+      </div>
+
+      <div class="flow-step">
+
+        <span class="step-number">02</span>
+
+        <div class="step-icon" aria-hidden="true">
+          ◈
+        </div>
+
+        <strong>Apache Kafka</strong>
+
+        <small>
+          Distribuye los eventos publicados
+        </small>
+
+      </div>
+
+      <div class="flow-step">
+
+        <span class="step-number">03</span>
+
+        <div class="step-icon" aria-hidden="true">
+          ▦
+        </div>
+
+        <strong>ms-report</strong>
+
+        <small>
+          Consume y registra eventos
+        </small>
+
+      </div>
+
+    </div>
+
+    <div class="flow-note">
+
+      <span aria-hidden="true">ⓘ</span>
+
+      Los indicadores representan registros disponibles
+      en Reportería. No corresponden necesariamente
+      a métricas continuas en tiempo real.
+
+    </div>
+
+  </section>
+
+  <!-- ==========================================
+       INFORMACION TECNICA
+       ========================================== -->
+
+  <div class="info-note">
+
+    <span class="info-icon" aria-hidden="true">
+      ⓘ
+    </span>
+
+    <div>
+      <strong>Información técnica</strong>
+
+      <p>
+        Esta pantalla consulta los datos de ms-report
+        a través del BFF de CampusLab. Los resultados
+        corresponden a registros persistidos por
+        Reportería y no reemplazan la inspección
+        directa de Kafka o de sus consumer groups.
+      </p>
+    </div>
+
   </div>
 
 </section>

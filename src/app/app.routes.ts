@@ -33,6 +33,18 @@ export const routes: Routes = [
     canActivate: [MsalGuard]
   },
 
+  // CATALOGO DE RECURSOS
+// CATALOGO DE RECURSOS
+
+  // CATALOGO DE RECURSOS
+  {
+    path: 'catalog',
+    loadComponent: () =>
+      import('./pages/catalog/catalog')
+        .then(m => m.Catalog),
+    canActivate: [MsalGuard]
+  },
+
   // RABBITMQ ADMIN - SOLO ADMINISTRADOR
   {
     path: 'rabbit-admin',
@@ -60,7 +72,7 @@ export const routes: Routes = [
     canActivate: [MsalGuard, adminGuard]
   },
 
-  // AUDITORÍA - AUDITOR Y ADMIN
+  // AUDITORIA - AUDITOR Y ADMIN
   {
     path: 'audit',
     loadComponent: () =>
@@ -69,7 +81,15 @@ export const routes: Routes = [
     canActivate: [MsalGuard, auditGuard]
   },
 
-  // REDIRECCIÓN INICIAL
+  // MONITOR DE NOTIFICACIONES - SOLO ADMINISTRADOR
+  {
+    path: 'notifications',
+    loadComponent: () =>
+      import('./pages/notifications/notifications')
+        .then(m => m.Notifications),
+    canActivate: [MsalGuard, adminGuard]
+  },
+  // REDIRECCION INICIAL
   {
     path: '',
     redirectTo: 'dashboard',

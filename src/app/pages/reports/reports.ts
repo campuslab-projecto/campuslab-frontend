@@ -6,7 +6,12 @@ import {
 } from '@angular/core';
 
 import { CommonModule } from '@angular/common';
-import { forkJoin, finalize } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
+
+import {
+  forkJoin,
+  finalize
+} from 'rxjs';
 
 import {
   ReportService,
@@ -17,17 +22,25 @@ import {
 @Component({
   selector: 'app-reports',
   standalone: true,
-  imports: [CommonModule],
+  imports: [
+    CommonModule
+  ],
   templateUrl: './reports.html',
-  styleUrl: './reports.css'
+  styleUrls: ['./reports.css']
 })
 export class Reports implements OnInit {
 
+  // ==========================================
+  // ESTADO DE REPORTERIA
+  // ==========================================
+
   loading = false;
   loaded = false;
+
   error = '';
 
   kpis: ReportKpis | null = null;
+
   topResources: TopResource[] = [];
 
   lastUpdated: Date | null = null;
@@ -37,9 +50,17 @@ export class Reports implements OnInit {
     private cdr: ChangeDetectorRef
   ) {}
 
+  // ==========================================
+  // CARGA INICIAL
+  // ==========================================
+
   ngOnInit(): void {
     this.loadReports();
   }
+
+  // ==========================================
+  // CONSULTAR DATOS REALES
+  // ==========================================
 
   loadReports(): void {
 
@@ -53,68 +74,107 @@ export class Reports implements OnInit {
 
     this.cdr.markForCheck();
 
+    // Se consultan los mismos dos endpoints
+    // existentes de ReportService.
+    //
+    // No se generan métricas ficticias.
+
     forkJoin({
       kpis: this.reportService.getKpis(),
       resources: this.reportService.getTopResources()
     })
-      .pipe(
-        finalize(() => {
-          this.loading = false;
-          this.cdr.markForCheck();
-        })
-      )
-      .subscribe({
+    .pipe(
 
-        next: result => {
+      finalize(() => {
+        this.loading = false;
+        this.cdr.markForCheck();
+      })
 
-          this.kpis = result.kpis;
+    )
+    .subscribe({
 
-          this.topResources = Array.isArray(
-            result.resources
-          ) ? result.resources : [];
+      next: result => {
 
-          this.loaded = true;
-          this.lastUpdated = new Date();
+        this.kpis = result.kpis;
 
-          this.cdr.markForCheck();
-        },
+        this.topResources =
+          Array.isArray(result.resources)
+            ? result.resources
+            : [];
 
-        error: err => {
+        this.loaded = true;
 
-          console.error(
-            'Error consultando Reportería:',
-            err
-          );
+        this.lastUpdated = new Date();
 
-          this.kpis = null;
-          this.topResources = [];
+        this.cdr.markForCheck();
+      },
 
-          if (err.status === 401) {
-            this.error =
-              'La sesión no fue autorizada.';
-          } else if (err.status === 403) {
-            this.error =
-              'No tienes permisos para consultar Reportería.';
-          } else if (err.status === 404) {
-            this.error =
-              'No se encontró el endpoint de Reportería en el BFF.';
-          } else if (err.status === 0) {
-            this.error =
-              'No fue posible conectar con Reportería.';
-          } else {
-            this.error =
-              `No se pudieron cargar los indicadores (HTTP ${err.status}).`;
-          }
+      error: err => {
 
-          this.cdr.markForCheck();
-        }
-      });
+        console.error(
+          'Error consultando Reportería:',
+          err
+        );
+
+        this.kpis = null;
+        this.topResources = [];
+
+        this.loaded = false;
+
+        this.error = this.getRequestError(err);
+
+        this.cdr.markForCheck();
+      }
+    });
   }
+
+  // ==========================================
+  // IDENTIFICADOR DE RECURSOS
+  // ==========================================
 
   trackResource(
     _index: number,
     resource: TopResource
   ): string {
+
     return resource.resourceId;
+  }
+
+  // ==========================================
+  // MANEJO DE ERRORES
+  // ==========================================
+
+  private getRequestError(error: unknown): string {
+
+    if (error instanceof HttpErrorResponse) {
+
+      if (error.status === 401) {
+        return 'La sesión no fue autorizada. Inicia sesión nuevamente.';
+      }
+
+      if (error.status === 403) {
+        return 'No tienes permisos para consultar Reportería.';
+      }
+
+      if (error.status === 404) {
+        return 'No se encontró el endpoint de Reportería en el BFF.';
+      }
+
+      if (error.status === 0) {
+        return 'No fue posible conectar con el servicio de Reportería.';
+      }
+
+      if (
+        error.status === 502 ||
+        error.status === 503 ||
+        error.status === 504
+      ) {
+        return 'El servicio de Reportería no está disponible actualmente.';
+      }
+
+      return `No se pudieron cargar los indicadores (HTTP ${error.status}).`;
+    }
+
+    return 'No se pudieron cargar los indicadores de Reportería.';
   }
 }

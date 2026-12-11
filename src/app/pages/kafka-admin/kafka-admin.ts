@@ -4,7 +4,10 @@ import { CommonModule } from '@angular/common';
 import {
   ChangeDetectorRef,
   Component,
-  OnInit
+  DestroyRef,
+  OnDestroy,
+  OnInit,
+  inject
 } from '@angular/core';
 
 import {
@@ -13,10 +16,27 @@ import {
 } from '@angular/common/http';
 
 import { MsalService } from '@azure/msal-angular';
-import { finalize, Observable } from 'rxjs';
+
+import {
+  Observable,
+  Subject,
+  finalize,
+  takeUntil,
+  timer
+} from 'rxjs';
+
 import { protectedResources } from '../../auth-config';
 
-const API_URL = `${protectedResources.api.endpoint}kafka`;
+import {
+  KafkaLiveStreamComponent
+} from './kafka-live-stream.component';
+
+// ==========================================
+// CONFIGURACION API
+// ==========================================
+
+const API_URL =
+  `${protectedResources.api.endpoint}kafka`;
 
 // ==========================================
 // TIPOS
@@ -30,11 +50,7 @@ type ManagementMode =
   | 'partitions'
   | 'delete';
 
-type ManagementOperation =
-  | 'create'
-  | 'config'
-  | 'partitions'
-  | 'delete';
+type ManagementOperation = ManagementMode;
 
 type KafkaEventType =
   | 'BOOKING_CREATED'
@@ -43,7 +59,7 @@ type KafkaEventType =
   | 'OCCUPANCY_ENDED';
 
 // ==========================================
-// INTERFACES
+// MODELOS KAFKA
 // ==========================================
 
 interface KafkaPartition {
@@ -80,6 +96,28 @@ interface KafkaDltOffsets {
   topics: KafkaDltTopic[];
 }
 
+interface KafkaLagPartition {
+  topic: string;
+  partition: number;
+  committedOffset: number | null;
+  endOffset: number;
+  lag: number | null;
+  status: 'AL_DIA' | 'CON_RETRASO' | 'SIN_COMMIT';
+}
+
+interface KafkaLagResponse {
+  groupId: string;
+  groupState: string;
+  memberCount: number;
+  totalLag: number | null;
+  knownLag: number;
+  partitionCount: number;
+  partitionsWithoutCommit: number;
+  complete: boolean;
+  partitions: KafkaLagPartition[];
+  note: string;
+}
+
 interface TopicConfigResponse {
   topic: string;
   config: Record<string, string>;
@@ -100,17 +138,36 @@ interface ManagementExpected {
 }
 
 // ==========================================
-// COMPONENTE
+// COMPONENTE PRINCIPAL
 // ==========================================
 
 @Component({
   selector: 'app-kafka-admin',
   standalone: true,
-  imports: [CommonModule],
+
+  imports: [
+    CommonModule,
+    KafkaLiveStreamComponent
+  ],
+
   templateUrl: './kafka-admin.html',
   styleUrl: './kafka-admin.css'
 })
-export class KafkaAdmin implements OnInit {
+export class KafkaAdmin implements OnInit, OnDestroy {
+
+  // ==========================================
+  // DEPENDENCIAS
+  // ==========================================
+
+  private readonly http = inject(HttpClient);
+
+  private readonly msal = inject(MsalService);
+
+  private readonly cdr = inject(ChangeDetectorRef);
+
+  private readonly destroyRef = inject(DestroyRef);
+
+  private readonly destroy$ = new Subject<void>();
 
   // ==========================================
   // SEGURIDAD
@@ -132,18 +189,15 @@ export class KafkaAdmin implements OnInit {
   searchTerm = '';
   activeFilter: TopicFilter = 'all';
 
-  // ==========================================
-  // DETALLES DEL TOPICO
-  // ==========================================
-
   selectedTopic = '';
+
   topicDetails: KafkaTopicDetails | null = null;
 
   loadingDetails = false;
   detailsError = '';
 
   // ==========================================
-  // GRUPOS DE CONSUMIDORES
+  // GRUPOS CONSUMIDORES
   // ==========================================
 
   consumerGroups: string[] = [];
@@ -153,7 +207,22 @@ export class KafkaAdmin implements OnInit {
   groupsError = '';
 
   // ==========================================
-  // MONITOREO DLT
+  // CONSUMER LAG
+  // ==========================================
+
+  selectedLagGroup = '';
+
+  consumerLag: KafkaLagResponse | null = null;
+
+  loadingLag = false;
+  lagError = '';
+
+  lagAutoRefresh = false;
+
+  lagLastUpdated: Date | null = null;
+
+  // ==========================================
+  // DLT
   // ==========================================
 
   dltOffsets: KafkaDltOffsets | null = null;
@@ -163,7 +232,7 @@ export class KafkaAdmin implements OnInit {
   dltError = '';
 
   // ==========================================
-  // ADMINISTRACION DE TOPICOS
+  // GESTION DE TOPICOS
   // ==========================================
 
   managementMode: ManagementMode = 'create';
@@ -172,6 +241,7 @@ export class KafkaAdmin implements OnInit {
     'campuslab.demo.ep5.admin-test';
 
   managementPartitions = 3;
+
   managementReplicationFactor = 1;
 
   managementRetentionDays = 7;
@@ -187,8 +257,7 @@ export class KafkaAdmin implements OnInit {
   managementCurrentConfig:
     Record<string, string> | null = null;
 
-  managementCurrentPartitions:
-    number | null = null;
+  managementCurrentPartitions: number | null = null;
 
   managementError = '';
   managementSuccess = '';
@@ -196,7 +265,7 @@ export class KafkaAdmin implements OnInit {
   managementResult: ManagementResult | null = null;
 
   // ==========================================
-  // PRODUCTOR KAFKA: VISTA PREVIA
+  // VISTA PREVIA DE EVENTOS
   // ==========================================
 
   eventType: KafkaEventType = 'BOOKING_CREATED';
@@ -207,17 +276,17 @@ export class KafkaAdmin implements OnInit {
   showEventPreview = false;
 
   // ==========================================
-  // CONSTRUCTOR
+  // CICLO DE VIDA
   // ==========================================
-
-  constructor(
-    private msal: MsalService,
-    private http: HttpClient,
-    private cdr: ChangeDetectorRef
-  ) {}
 
   ngOnInit(): void {
     this.checkAdminRole();
+    this.startLagMonitor();
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 
   // ==========================================
@@ -225,7 +294,10 @@ export class KafkaAdmin implements OnInit {
   // ==========================================
 
   private refreshView(): void {
-    this.cdr.detectChanges();
+
+    if (!this.destroyRef.destroyed) {
+      this.cdr.detectChanges();
+    }
   }
 
   // ==========================================
@@ -250,20 +322,21 @@ export class KafkaAdmin implements OnInit {
     this.msal.acquireTokenSilent({
       account,
       scopes: protectedResources.api.scopes
-    }).subscribe({
+    })
+    .pipe(takeUntil(this.destroy$))
+    .subscribe({
 
       next: result => {
 
         try {
 
-          const payload =
-            result.accessToken.split('.')[1];
+          const parts = result.accessToken.split('.');
 
-          if (!payload) {
-            throw new Error('JWT inválido');
+          if (parts.length !== 3) {
+            throw new Error('Token inválido');
           }
 
-          const normalized = payload
+          const normalized = parts[1]
             .replace(/-/g, '+')
             .replace(/_/g, '/');
 
@@ -304,17 +377,13 @@ export class KafkaAdmin implements OnInit {
             );
           });
 
-          if (!this.isAdmin) {
-            this.error =
-              'Acceso restringido. Se requiere el rol ADMIN.';
-          }
+          this.error = this.isAdmin
+            ? ''
+            : 'Se requiere el rol ADMIN.';
 
-        } catch (err) {
+        } catch (error) {
 
-          console.error(
-            'Error verificando roles:',
-            err
-          );
+          console.error(error);
 
           this.isAdmin = false;
 
@@ -326,12 +395,9 @@ export class KafkaAdmin implements OnInit {
         this.refreshView();
       },
 
-      error: err => {
+      error: error => {
 
-        console.error(
-          'Error verificando ADMIN:',
-          err
-        );
+        console.error(error);
 
         this.isAdmin = false;
         this.checkingRole = false;
@@ -345,10 +411,11 @@ export class KafkaAdmin implements OnInit {
   }
 
   // ==========================================
-  // ESTADISTICAS DE TOPICOS
+  // IDENTIFICAR TOPICOS DLT
   // ==========================================
 
   isDlt(topic: string): boolean {
+
     return topic.toUpperCase().endsWith('.DLT');
   }
 
@@ -388,10 +455,7 @@ export class KafkaAdmin implements OnInit {
           this.isDlt(topic)
         );
 
-      return (
-        matchesSearch &&
-        matchesFilter
-      );
+      return matchesSearch && matchesFilter;
     });
   }
 
@@ -411,6 +475,7 @@ export class KafkaAdmin implements OnInit {
     _index: number,
     topic: string
   ): string {
+
     return topic;
   }
 
@@ -420,10 +485,7 @@ export class KafkaAdmin implements OnInit {
 
   loadTopics(): void {
 
-    if (
-      !this.isAdmin ||
-      this.loading
-    ) {
+    if (!this.isAdmin || this.loading) {
       return;
     }
 
@@ -436,8 +498,9 @@ export class KafkaAdmin implements OnInit {
       `${API_URL}/topics`
     )
     .pipe(
-      finalize(() => {
+      takeUntil(this.destroy$),
 
+      finalize(() => {
         this.loading = false;
         this.refreshView();
       })
@@ -462,24 +525,21 @@ export class KafkaAdmin implements OnInit {
         this.refreshView();
       },
 
-      error: (err: HttpErrorResponse) => {
+      error: (error: HttpErrorResponse) => {
 
-        this.error = this.getErrorMessage(err);
+        this.error = this.getErrorMessage(error);
         this.refreshView();
       }
     });
   }
 
   // ==========================================
-  // DETALLE DEL TOPICO
+  // CONSULTAR DETALLE DE TOPICO
   // ==========================================
 
   loadTopicDetails(name: string): void {
 
-    if (
-      !this.isAdmin ||
-      this.loadingDetails
-    ) {
+    if (!this.isAdmin || this.loadingDetails) {
       return;
     }
 
@@ -495,8 +555,9 @@ export class KafkaAdmin implements OnInit {
       `${API_URL}/topics/${encodeURIComponent(name)}`
     )
     .pipe(
-      finalize(() => {
+      takeUntil(this.destroy$),
 
+      finalize(() => {
         this.loadingDetails = false;
         this.refreshView();
       })
@@ -512,11 +573,11 @@ export class KafkaAdmin implements OnInit {
         this.refreshView();
       },
 
-      error: (err: HttpErrorResponse) => {
+      error: (error: HttpErrorResponse) => {
 
         if (this.selectedTopic === name) {
           this.detailsError =
-            this.getErrorMessage(err);
+            this.getErrorMessage(error);
         }
 
         this.refreshView();
@@ -534,15 +595,12 @@ export class KafkaAdmin implements OnInit {
   }
 
   // ==========================================
-  // GRUPOS DE CONSUMIDORES
+  // LISTAR GRUPOS CONSUMIDORES
   // ==========================================
 
   loadConsumerGroups(): void {
 
-    if (
-      !this.isAdmin ||
-      this.loadingGroups
-    ) {
+    if (!this.isAdmin || this.loadingGroups) {
       return;
     }
 
@@ -555,8 +613,9 @@ export class KafkaAdmin implements OnInit {
       `${API_URL}/groups`
     )
     .pipe(
-      finalize(() => {
+      takeUntil(this.destroy$),
 
+      finalize(() => {
         this.loadingGroups = false;
         this.refreshView();
       })
@@ -565,40 +624,33 @@ export class KafkaAdmin implements OnInit {
 
       next: groups => {
 
-        this.consumerGroups =
-          Array.isArray(groups)
-            ? [...groups]
-            : [];
+        this.consumerGroups = Array.isArray(groups)
+          ? [...groups]
+          : [];
 
         this.groupsLoaded = true;
-
         this.refreshView();
       },
 
-      error: (err: HttpErrorResponse) => {
+      error: (error: HttpErrorResponse) => {
 
         this.groupsError =
-          this.getErrorMessage(err);
+          this.getErrorMessage(error);
 
         this.refreshView();
       }
     });
   }
 
-  getConsumerGroupDescription(
-    group: string
-  ): string {
+  getConsumerGroupDescription(group: string): string {
 
-    const normalized =
-      group.toLowerCase();
+    const normalized = group.toLowerCase();
 
     if (normalized.includes('audit')) {
-
       return 'Grupo asociado al microservicio de Auditoría.';
     }
 
     if (normalized.includes('report')) {
-
       return 'Grupo asociado al microservicio de Reportes.';
     }
 
@@ -609,7 +661,129 @@ export class KafkaAdmin implements OnInit {
     _index: number,
     group: string
   ): string {
+
     return group;
+  }
+
+  // ==========================================
+  // MONITOREO AUTOMATICO DE LAG
+  // ==========================================
+
+  private startLagMonitor(): void {
+
+    timer(10000, 10000)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(() => {
+
+        if (
+          this.isAdmin &&
+          this.lagAutoRefresh &&
+          this.selectedLagGroup &&
+          !this.loadingLag
+        ) {
+
+          this.loadConsumerLag(
+            this.selectedLagGroup
+          );
+        }
+      });
+  }
+
+  toggleLagAutoRefresh(): void {
+
+    if (!this.isAdmin || !this.selectedLagGroup) {
+      return;
+    }
+
+    this.lagAutoRefresh =
+      !this.lagAutoRefresh;
+
+    this.refreshView();
+  }
+
+  // ==========================================
+  // CONSULTAR CONSUMER LAG REAL
+  // ==========================================
+
+  loadConsumerLag(groupId: string): void {
+
+    if (
+      !this.isAdmin ||
+      this.loadingLag ||
+      !groupId
+    ) {
+      return;
+    }
+
+    const groupChanged =
+      this.selectedLagGroup !== groupId;
+
+    this.selectedLagGroup = groupId;
+
+    if (groupChanged) {
+
+      this.consumerLag = null;
+      this.lagLastUpdated = null;
+
+      this.lagAutoRefresh = true;
+    }
+
+    this.loadingLag = true;
+    this.lagError = '';
+
+    this.refreshView();
+
+    this.http.get<KafkaLagResponse>(
+      `${API_URL}/groups/${encodeURIComponent(groupId)}/lag`
+    )
+    .pipe(
+      takeUntil(this.destroy$),
+
+      finalize(() => {
+
+        this.loadingLag = false;
+        this.refreshView();
+      })
+    )
+    .subscribe({
+
+      next: response => {
+
+        if (this.selectedLagGroup === groupId) {
+
+          this.consumerLag = response;
+          this.lagLastUpdated = new Date();
+        }
+
+        this.refreshView();
+      },
+
+      error: (error: HttpErrorResponse) => {
+
+        if (this.selectedLagGroup === groupId) {
+
+          this.lagError =
+            this.getErrorMessage(error);
+        }
+
+        this.refreshView();
+      }
+    });
+  }
+
+  closeConsumerLag(): void {
+
+    this.selectedLagGroup = '';
+
+    this.consumerLag = null;
+    this.loadingLag = false;
+
+    this.lagError = '';
+    this.lagAutoRefresh = false;
+
+    this.lagLastUpdated = null;
+
+    this.refreshView();
   }
 
   // ==========================================
@@ -618,10 +792,7 @@ export class KafkaAdmin implements OnInit {
 
   loadDltOffsets(): void {
 
-    if (
-      !this.isAdmin ||
-      this.loadingDlt
-    ) {
+    if (!this.isAdmin || this.loadingDlt) {
       return;
     }
 
@@ -634,8 +805,9 @@ export class KafkaAdmin implements OnInit {
       `${API_URL}/dlt/offsets`
     )
     .pipe(
-      finalize(() => {
+      takeUntil(this.destroy$),
 
+      finalize(() => {
         this.loadingDlt = false;
         this.refreshView();
       })
@@ -650,10 +822,10 @@ export class KafkaAdmin implements OnInit {
         this.refreshView();
       },
 
-      error: (err: HttpErrorResponse) => {
+      error: (error: HttpErrorResponse) => {
 
         this.dltError =
-          this.getErrorMessage(err);
+          this.getErrorMessage(error);
 
         this.refreshView();
       }
@@ -664,6 +836,7 @@ export class KafkaAdmin implements OnInit {
     _index: number,
     topic: KafkaDltTopic
   ): string {
+
     return topic.name;
   }
 
@@ -671,11 +844,12 @@ export class KafkaAdmin implements OnInit {
     _index: number,
     partition: KafkaDltPartition
   ): number {
+
     return partition.partition;
   }
 
   // ==========================================
-  // VALIDACIONES ADMINISTRATIVAS
+  // VALIDAR TOPICOS DE DEMOSTRACION
   // ==========================================
 
   isDemoTopic(name: string): boolean {
@@ -747,26 +921,20 @@ export class KafkaAdmin implements OnInit {
   // CAMBIAR MODO DE ADMINISTRACION
   // ==========================================
 
-  changeManagementMode(
-    value: ManagementMode
-  ): void {
+  changeManagementMode(value: ManagementMode): void {
 
     if (this.managementBusy) {
       return;
     }
 
     this.managementMode = value;
-
-    this.clearManagementMessages();
-
     this.managementConfirmation = '';
 
+    this.clearManagementMessages();
     this.refreshView();
   }
 
-  changeManagementName(
-    value: string
-  ): void {
+  changeManagementName(value: string): void {
 
     if (this.managementBusy) {
       return;
@@ -783,9 +951,7 @@ export class KafkaAdmin implements OnInit {
     this.refreshView();
   }
 
-  changeManagementPartitions(
-    value: string
-  ): void {
+  changeManagementPartitions(value: string): void {
 
     if (this.managementBusy) {
       return;
@@ -799,9 +965,7 @@ export class KafkaAdmin implements OnInit {
     this.refreshView();
   }
 
-  changeManagementRetention(
-    value: string
-  ): void {
+  changeManagementRetention(value: string): void {
 
     if (this.managementBusy) {
       return;
@@ -815,9 +979,7 @@ export class KafkaAdmin implements OnInit {
     this.refreshView();
   }
 
-  changeManagementCleanup(
-    value: string
-  ): void {
+  changeManagementCleanup(value: string): void {
 
     if (this.managementBusy) {
       return;
@@ -833,17 +995,11 @@ export class KafkaAdmin implements OnInit {
     this.refreshView();
   }
 
-  changeManagementConfirmation(
-    value: string
-  ): void {
+  changeManagementConfirmation(value: string): void {
 
     this.managementConfirmation = value;
     this.refreshView();
   }
-
-  // ==========================================
-  // LIMPIAR MENSAJES ADMINISTRATIVOS
-  // ==========================================
 
   private clearManagementMessages(): void {
 
@@ -853,12 +1009,10 @@ export class KafkaAdmin implements OnInit {
   }
 
   // ==========================================
-  // SELECCIONAR TOPICO DESDE LISTADO
+  // SELECCIONAR TOPICO PARA ADMINISTRAR
   // ==========================================
 
-  selectManagedTopic(
-    topic: string
-  ): void {
+  selectManagedTopic(topic: string): void {
 
     if (
       !this.isDemoTopic(topic) ||
@@ -875,7 +1029,7 @@ export class KafkaAdmin implements OnInit {
   }
 
   // ==========================================
-  // CONSULTAR CONFIGURACION ACTUAL
+  // CONSULTAR CONFIGURACION DEL TOPICO
   // ==========================================
 
   loadManagementConfig(): void {
@@ -884,12 +1038,10 @@ export class KafkaAdmin implements OnInit {
       return;
     }
 
-    const name =
-      this.managementTopicName.trim();
+    const name = this.managementTopicName.trim();
 
     this.managementConfigLoading = true;
     this.managementCurrentConfig = null;
-
     this.managementError = '';
 
     this.refreshView();
@@ -898,6 +1050,8 @@ export class KafkaAdmin implements OnInit {
       `${API_URL}/topics/${encodeURIComponent(name)}/config`
     )
     .pipe(
+      takeUntil(this.destroy$),
+
       finalize(() => {
 
         this.managementConfigLoading = false;
@@ -908,29 +1062,28 @@ export class KafkaAdmin implements OnInit {
 
       next: response => {
 
-        if (
-          name !== this.managementTopicName.trim()
-        ) {
+        if (name !== this.managementTopicName.trim()) {
           return;
         }
 
         this.managementCurrentConfig =
           response.config ?? {};
 
-        const rawRetention =
+        const retention =
           this.managementCurrentConfig['retention.ms'];
 
-        const ms = Number(rawRetention);
+        const milliseconds = Number(retention);
 
         if (
-          rawRetention !== undefined &&
-          Number.isInteger(ms) &&
-          ms >= 86400000 &&
-          ms <= 2592000000 &&
-          ms % 86400000 === 0
+          retention !== undefined &&
+          Number.isInteger(milliseconds) &&
+          milliseconds >= 86400000 &&
+          milliseconds <= 2592000000 &&
+          milliseconds % 86400000 === 0
         ) {
+
           this.managementRetentionDays =
-            ms / 86400000;
+            milliseconds / 86400000;
         }
 
         const policy =
@@ -940,20 +1093,18 @@ export class KafkaAdmin implements OnInit {
           policy === 'delete' ||
           policy === 'compact'
         ) {
-          this.managementCleanupPolicy =
-            policy;
+          this.managementCleanupPolicy = policy;
         }
 
         this.refreshView();
       },
 
-      error: (err: HttpErrorResponse) => {
+      error: (error: HttpErrorResponse) => {
 
-        if (
-          name === this.managementTopicName.trim()
-        ) {
+        if (name === this.managementTopicName.trim()) {
+
           this.managementError =
-            this.getErrorMessage(err);
+            this.getErrorMessage(error);
         }
 
         this.refreshView();
@@ -962,20 +1113,16 @@ export class KafkaAdmin implements OnInit {
   }
 
   // ==========================================
-  // CONSULTAR PARTICIONES ACTUALES
+  // CONSULTAR CANTIDAD DE PARTICIONES
   // ==========================================
 
   loadManagementPartitionCount(): void {
 
-    if (
-      !this.isAdmin ||
-      !this.validDemoTopic
-    ) {
+    if (!this.isAdmin || !this.validDemoTopic) {
       return;
     }
 
-    const name =
-      this.managementTopicName.trim();
+    const name = this.managementTopicName.trim();
 
     this.managementCurrentPartitions = null;
 
@@ -984,13 +1131,13 @@ export class KafkaAdmin implements OnInit {
     this.http.get<KafkaTopicDetails>(
       `${API_URL}/topics/${encodeURIComponent(name)}`
     )
+    .pipe(takeUntil(this.destroy$))
     .subscribe({
 
       next: details => {
 
-        if (
-          name === this.managementTopicName.trim()
-        ) {
+        if (name === this.managementTopicName.trim()) {
+
           this.managementCurrentPartitions =
             details.partitionCount;
         }
@@ -998,13 +1145,12 @@ export class KafkaAdmin implements OnInit {
         this.refreshView();
       },
 
-      error: (err: HttpErrorResponse) => {
+      error: (error: HttpErrorResponse) => {
 
-        if (
-          name === this.managementTopicName.trim()
-        ) {
+        if (name === this.managementTopicName.trim()) {
+
           this.managementError =
-            this.getErrorMessage(err);
+            this.getErrorMessage(error);
         }
 
         this.refreshView();
@@ -1013,7 +1159,7 @@ export class KafkaAdmin implements OnInit {
   }
 
   // ==========================================
-  // CREAR TOPICO
+  // CREAR TOPICO DE DEMOSTRACION
   // ==========================================
 
   createManagedTopic(): void {
@@ -1022,21 +1168,24 @@ export class KafkaAdmin implements OnInit {
       return;
     }
 
-    const name =
-      this.managementTopicName.trim();
+    const name = this.managementTopicName.trim();
 
-    const partitions =
-      this.managementPartitions;
+    const partitions = this.managementPartitions;
 
     const replication =
       this.managementReplicationFactor;
 
     this.runManagementRequest(
-      this.http.post(`${API_URL}/topics`, {
-        name,
-        partitions,
-        replicationFactor: replication
-      }),
+
+      this.http.post(
+        `${API_URL}/topics`,
+        {
+          name,
+          partitions,
+          replicationFactor: replication
+        }
+      ),
+
       {
         title: 'Tópico creado correctamente',
         topic: name,
@@ -1046,7 +1195,9 @@ export class KafkaAdmin implements OnInit {
         ],
         verified: false
       },
+
       'create',
+
       {
         partitions,
         replication
@@ -1055,7 +1206,7 @@ export class KafkaAdmin implements OnInit {
   }
 
   // ==========================================
-  // MODIFICAR CONFIGURACION
+  // ACTUALIZAR CONFIGURACION
   // ==========================================
 
   updateManagedConfig(): void {
@@ -1064,8 +1215,7 @@ export class KafkaAdmin implements OnInit {
       return;
     }
 
-    const name =
-      this.managementTopicName.trim();
+    const name = this.managementTopicName.trim();
 
     const oldRetention =
       this.managementCurrentConfig?.['retention.ms'];
@@ -1073,11 +1223,9 @@ export class KafkaAdmin implements OnInit {
     const oldPolicy =
       this.managementCurrentConfig?.['cleanup.policy'];
 
-    const newDays =
-      this.managementRetentionDays;
+    const newDays = this.managementRetentionDays;
 
-    const newPolicy =
-      this.managementCleanupPolicy;
+    const newPolicy = this.managementCleanupPolicy;
 
     const oldDaysText =
       oldRetention !== undefined &&
@@ -1086,6 +1234,7 @@ export class KafkaAdmin implements OnInit {
         : 'No consultado';
 
     this.runManagementRequest(
+
       this.http.put(
         `${API_URL}/topics/${encodeURIComponent(name)}/config`,
         {
@@ -1093,6 +1242,7 @@ export class KafkaAdmin implements OnInit {
           cleanupPolicy: newPolicy
         }
       ),
+
       {
         title: 'Configuración actualizada correctamente',
         topic: name,
@@ -1104,7 +1254,9 @@ export class KafkaAdmin implements OnInit {
         ],
         verified: false
       },
+
       'config',
+
       {
         retentionMs: newDays * 86400000,
         cleanupPolicy: newPolicy
@@ -1122,22 +1274,22 @@ export class KafkaAdmin implements OnInit {
       return;
     }
 
-    const name =
-      this.managementTopicName.trim();
+    const name = this.managementTopicName.trim();
 
     const previous =
       this.managementCurrentPartitions;
 
-    const next =
-      this.managementPartitions;
+    const next = this.managementPartitions;
 
     this.runManagementRequest(
+
       this.http.patch(
         `${API_URL}/topics/${encodeURIComponent(name)}/partitions`,
         {
           partitions: next
         }
       ),
+
       {
         title: 'Particiones actualizadas correctamente',
         topic: name,
@@ -1147,7 +1299,9 @@ export class KafkaAdmin implements OnInit {
         ],
         verified: false
       },
+
       'partitions',
+
       {
         partitions: next
       }
@@ -1155,7 +1309,7 @@ export class KafkaAdmin implements OnInit {
   }
 
   // ==========================================
-  // ELIMINAR TOPICO
+  // ELIMINAR TOPICO DE PRUEBA
   // ==========================================
 
   deleteManagedTopic(): void {
@@ -1164,14 +1318,15 @@ export class KafkaAdmin implements OnInit {
       return;
     }
 
-    const name =
-      this.managementTopicName.trim();
+    const name = this.managementTopicName.trim();
 
     this.runManagementRequest(
+
       this.http.delete(
         `${API_URL}/topics/${encodeURIComponent(name)}` +
         `?confirm=${encodeURIComponent(name)}`
       ),
+
       {
         title: 'Eliminación aceptada por Kafka Admin',
         topic: name,
@@ -1180,13 +1335,15 @@ export class KafkaAdmin implements OnInit {
         ],
         verified: false
       },
+
       'delete',
+
       {}
     );
   }
 
   // ==========================================
-  // EJECUTAR SOLICITUD ADMINISTRATIVA
+  // EJECUTAR OPERACIONES ADMINISTRATIVAS
   // ==========================================
 
   private runManagementRequest(
@@ -1196,71 +1353,58 @@ export class KafkaAdmin implements OnInit {
     expected: ManagementExpected
   ): void {
 
-    // Bloqueamos temporalmente el formulario.
-
     this.managementBusy = true;
 
     this.clearManagementMessages();
-
     this.refreshView();
 
-    request.subscribe({
+    request
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
 
-      next: () => {
+        next: () => {
 
-        // IMPORTANTE:
-        // El backend ya confirmó la escritura.
-        // Dejamos de mostrar "Procesando..."
-        // y enseñamos el resultado inmediatamente.
+          this.managementBusy = false;
 
-        this.managementBusy = false;
+          this.managementResult = {
+            ...result,
+            verified: false,
+            details: [
+              ...result.details,
+              'Solicitud aceptada por Kafka Admin.',
+              'Verificando el estado final...'
+            ]
+          };
 
-        this.managementResult = {
-          ...result,
-          verified: false,
-          details: [
-            ...result.details,
-            'Solicitud aceptada por Kafka Admin.',
-            'Verificando el estado final del tópico...'
-          ]
-        };
+          this.managementSuccess = result.title;
+          this.managementConfirmation = '';
 
-        this.managementSuccess =
-          result.title;
+          this.refreshView();
 
-        this.managementConfirmation = '';
+          this.verifyManagementResult(
+            result,
+            operation,
+            expected
+          );
+        },
 
-        // Forzamos la actualización visual.
+        error: (error: HttpErrorResponse) => {
 
-        this.refreshView();
+          this.managementBusy = false;
+          this.managementResult = null;
 
-        // Ahora verificamos con una consulta GET.
-        // El mensaje inicial ya debe estar visible.
+          this.managementSuccess = '';
 
-        this.verifyManagementResult(
-          result,
-          operation,
-          expected
-        );
-      },
+          this.managementError =
+            this.getErrorMessage(error);
 
-      error: (err: HttpErrorResponse) => {
-
-        this.managementBusy = false;
-
-        this.managementResult = null;
-        this.managementSuccess = '';
-
-        this.managementError =
-          this.getErrorMessage(err);
-
-        this.refreshView();
-      }
-    });
+          this.refreshView();
+        }
+      });
   }
 
   // ==========================================
-  // VERIFICAR RESULTADO EN KAFKA
+  // VERIFICAR OPERACION ADMINISTRATIVA
   // ==========================================
 
   private verifyManagementResult(
@@ -1272,9 +1416,6 @@ export class KafkaAdmin implements OnInit {
     const name = result.topic;
 
     let verification: Observable<unknown>;
-
-    // Elegimos la consulta de verificación
-    // según la operación realizada.
 
     if (operation === 'config') {
 
@@ -1295,192 +1436,152 @@ export class KafkaAdmin implements OnInit {
       );
     }
 
-    verification.subscribe({
+    verification
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
 
-      next: response => {
+        next: response => {
 
-        let verified = false;
+          let verified = false;
 
-        // ======================================
-        // VERIFICAR CONFIGURACION
-        // ======================================
+          if (operation === 'config') {
 
-        if (operation === 'config') {
+            const data = response as TopicConfigResponse;
 
-          const data =
-            response as TopicConfigResponse;
+            const config = data.config ?? {};
 
-          const config =
-            data.config ?? {};
+            verified =
+              config['retention.ms'] ===
+                String(expected.retentionMs) &&
+              config['cleanup.policy'] ===
+                expected.cleanupPolicy;
 
-          verified =
-            config['retention.ms'] ===
-              String(expected.retentionMs) &&
-            config['cleanup.policy'] ===
-              expected.cleanupPolicy;
+            if (
+              name === this.managementTopicName.trim()
+            ) {
+              this.managementCurrentConfig = config;
+            }
 
-          if (
-            name === this.managementTopicName.trim()
-          ) {
-            this.managementCurrentConfig =
-              config;
-          }
+          } else if (operation === 'delete') {
 
-        // ======================================
-        // VERIFICAR ELIMINACION
-        // ======================================
+            const topics = response as string[];
 
-        } else if (operation === 'delete') {
+            verified =
+              Array.isArray(topics) &&
+              !topics.includes(name);
 
-          const topics =
-            response as string[];
+            if (verified) {
 
-          verified =
-            Array.isArray(topics) &&
-            !topics.includes(name);
+              this.managementCurrentConfig = null;
+              this.managementCurrentPartitions = null;
 
-          if (verified) {
+              if (this.selectedTopic === name) {
+                this.closeTopicDetails();
+              }
+            }
 
-            this.managementCurrentConfig = null;
-            this.managementCurrentPartitions = null;
+          } else {
+
+            const details = response as KafkaTopicDetails;
+
+            verified =
+              details.name === name &&
+              details.partitionCount ===
+                expected.partitions;
+
+            if (operation === 'create') {
+
+              const replication =
+                details.partitions[0]?.replicas.length;
+
+              verified =
+                verified &&
+                replication === expected.replication;
+            }
+
+            if (
+              name === this.managementTopicName.trim()
+            ) {
+              this.managementCurrentPartitions =
+                details.partitionCount;
+            }
 
             if (this.selectedTopic === name) {
-              this.closeTopicDetails();
+              this.topicDetails = details;
             }
           }
 
-        // ======================================
-        // VERIFICAR CREACION O PARTICIONES
-        // ======================================
+          if (verified) {
 
-        } else {
+            this.managementResult = {
+              ...result,
+              verified: true,
+              title:
+                operation === 'delete'
+                  ? 'Tópico eliminado correctamente'
+                  : result.title,
+              details: [
+                ...result.details,
+                'Resultado confirmado mediante una nueva consulta.'
+              ]
+            };
 
-          const details =
-            response as KafkaTopicDetails;
+          } else {
 
-          verified =
-            details.name === name &&
-            details.partitionCount ===
-              expected.partitions;
-
-          if (operation === 'create') {
-
-            const actualReplication =
-              details.partitions[0]?.replicas.length;
-
-            verified =
-              verified &&
-              actualReplication ===
-                expected.replication;
+            this.managementResult = {
+              ...result,
+              verified: false,
+              title:
+                'Operación aceptada; verificación pendiente',
+              details: [
+                ...result.details,
+                'La consulta posterior todavía no confirmó todos los valores.',
+                'Comprueba el tópico antes de repetir la operación.'
+              ]
+            };
           }
 
-          if (
-            name === this.managementTopicName.trim()
-          ) {
-            this.managementCurrentPartitions =
-              details.partitionCount;
-          }
+          this.managementSuccess =
+            this.managementResult.title;
 
-          if (this.selectedTopic === name) {
-            this.topicDetails = details;
-          }
-        }
+          this.managementBusy = false;
 
-        // ======================================
-        // MOSTRAR RESULTADO VERIFICADO
-        // ======================================
+          this.refreshView();
+          this.loadTopics();
+        },
 
-        if (verified) {
+        error: (error: HttpErrorResponse) => {
+
+          console.warn(
+            'Error verificando operación Kafka:',
+            error
+          );
+
+          this.managementBusy = false;
 
           this.managementResult = {
             ...result,
-
-            title:
-              operation === 'delete'
-                ? 'Tópico eliminado correctamente'
-                : result.title,
-
-            verified: true,
-
-            details: [
-              ...result.details,
-              'Resultado confirmado mediante una nueva consulta a Kafka.'
-            ]
-          };
-
-        } else {
-
-          this.managementResult = {
-            ...result,
-
+            verified: false,
             title:
               'Operación aceptada; verificación pendiente',
-
-            verified: false,
-
             details: [
               ...result.details,
-              'La consulta posterior no confirmó todavía todos los valores.',
-              'Comprueba el tópico antes de repetir la operación.'
+              'Kafka Admin aceptó la operación.',
+              'No fue posible comprobar el estado final.',
+              'Revisa Kafka antes de repetirla.'
             ]
           };
+
+          this.managementSuccess =
+            this.managementResult.title;
+
+          this.refreshView();
         }
-
-        this.managementSuccess =
-          this.managementResult.title;
-
-        // Nos aseguramos de que no quede
-        // bloqueado el formulario.
-
-        this.managementBusy = false;
-
-        this.refreshView();
-
-        // Actualizamos el listado de tópicos
-        // después de mostrar la confirmación.
-
-        this.loadTopics();
-      },
-
-      error: (err: HttpErrorResponse) => {
-
-        // La operación original fue aceptada.
-        // Por tanto, no afirmamos que haya fallado
-        // solo porque no pudimos verificarla.
-
-        this.managementBusy = false;
-
-        this.managementResult = {
-          ...result,
-
-          title:
-            'Operación aceptada; verificación pendiente',
-
-          verified: false,
-
-          details: [
-            ...result.details,
-            'Kafka Admin aceptó la operación.',
-            'No fue posible completar la verificación posterior.',
-            'Revisa Kafka antes de repetir la solicitud.'
-          ]
-        };
-
-        this.managementSuccess =
-          this.managementResult.title;
-
-        console.warn(
-          'No se pudo verificar la operación Kafka:',
-          err
-        );
-
-        this.refreshView();
-      }
-    });
+      });
   }
 
   // ==========================================
-  // EVENTOS: TOPICO DE DESTINO
+  // VISTA PREVIA DE EVENTOS KAFKA
   // ==========================================
 
   get eventTopic(): string {
@@ -1489,10 +1590,6 @@ export class KafkaAdmin implements OnInit {
       ? 'campuslab.booking.events'
       : 'campuslab.occupancy.events';
   }
-
-  // ==========================================
-  // VISTA PREVIA DEL EVENTO
-  // ==========================================
 
   get eventPreviewJson(): string {
 
@@ -1525,8 +1622,7 @@ export class KafkaAdmin implements OnInit {
       value === 'OCCUPANCY_ENDED'
     ) {
 
-      this.eventType =
-        value as KafkaEventType;
+      this.eventType = value as KafkaEventType;
 
       this.showEventPreview = false;
       this.refreshView();
@@ -1536,16 +1632,16 @@ export class KafkaAdmin implements OnInit {
   changeEventBookingId(value: string): void {
 
     this.eventBookingId = value;
-    this.showEventPreview = false;
 
+    this.showEventPreview = false;
     this.refreshView();
   }
 
   changeEventResourceId(value: string): void {
 
     this.eventResourceId = value;
-    this.showEventPreview = false;
 
+    this.showEventPreview = false;
     this.refreshView();
   }
 
@@ -1560,51 +1656,52 @@ export class KafkaAdmin implements OnInit {
   }
 
   // ==========================================
-  // MENSAJES DE ERROR HTTP
+  // MANEJO DE ERRORES HTTP
   // ==========================================
 
   private getErrorMessage(
-    err: HttpErrorResponse
+    error: HttpErrorResponse
   ): string {
 
-    if (err.status === 401) {
+    if (error.status === 401) {
 
       return 'Sesión no autorizada. Inicia sesión nuevamente.';
     }
 
-    if (err.status === 403) {
+    if (error.status === 403) {
 
-      return 'Acceso denegado. Revisa el rol ADMIN y la clave administrativa.';
+      return 'Acceso denegado. Revisa el rol ADMIN.';
     }
 
-    if (err.status === 400) {
+    if (error.status === 400) {
 
       return 'Datos inválidos. Revisa los valores ingresados.';
     }
 
-    if (err.status === 404) {
+    if (error.status === 404) {
 
       return 'No se encontró el recurso solicitado.';
     }
 
-    if (err.status === 409) {
+    if (error.status === 409) {
 
       return 'Conflicto: el tópico ya existe o el cambio no está permitido.';
     }
 
     if (
-      err.status === 502 ||
-      err.status === 503
+      error.status === 502 ||
+      error.status === 503 ||
+      error.status === 504
     ) {
 
-      return 'El servicio Kafka Admin no está disponible o no está configurado.';
+      return 'El servicio Kafka Admin no está disponible.';
     }
 
-    if (err.status === 0) {
+    if (error.status === 0) {
 
       return 'No fue posible conectar con el servidor.';
     }
 
-    return `Error HTTP ${err.status}: ${err.message}`;
+    return `Error HTTP ${error.status}: ${error.message}`;
   }
 }

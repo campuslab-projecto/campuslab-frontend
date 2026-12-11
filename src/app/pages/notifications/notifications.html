@@ -1,0 +1,603 @@
+
+<section class="notifications-page">
+
+  <!-- ==========================================
+       ENCABEZADO
+       ========================================== -->
+
+  <header class="notifications-header">
+
+    <div class="page-heading">
+
+      <div class="breadcrumb">
+        CampusLab <span>/</span> Notificaciones
+      </div>
+
+      <h1>Monitor de Notificaciones</h1>
+
+      <p class="subtitle">
+        Consulta el historial de eventos procesados
+        por los consumidores Email, Preparación y Voucher.
+      </p>
+
+    </div>
+
+    <button
+      type="button"
+      class="refresh-button"
+      (click)="loadHistory()"
+      [disabled]="loading">
+
+      <span aria-hidden="true">↻</span>
+
+      {{
+        loading
+          ? 'Actualizando...'
+          : 'Actualizar historial'
+      }}
+
+    </button>
+
+  </header>
+
+  <!-- ==========================================
+       INFORMACION GENERAL
+       ========================================== -->
+
+  <section class="notifications-information">
+
+    <span class="information-icon" aria-hidden="true">
+      ◈
+    </span>
+
+    <div class="information-content">
+
+      <strong>Monitoreo de procesamiento RabbitMQ</strong>
+
+      <p>
+        Visualiza los resultados informados por los
+        consumidores de notificaciones. Los registros
+        se obtienen desde el servicio real de CampusLab.
+      </p>
+
+    </div>
+
+    <span class="information-tag">
+      SOLO LECTURA
+    </span>
+
+  </section>
+
+  <!-- ==========================================
+       INDICADORES PRINCIPALES
+       ========================================== -->
+
+  <div class="notifications-summary">
+
+    <!-- TOTAL DE EVENTOS -->
+
+    <article class="summary-card">
+
+      <div class="summary-top">
+
+        <span class="summary-label">
+          Eventos registrados
+        </span>
+
+        <span class="summary-icon blue" aria-hidden="true">
+          ▤
+        </span>
+
+      </div>
+
+      <strong class="summary-value">
+        {{ loaded ? (totalEvents | number) : '—' }}
+      </strong>
+
+      <span class="summary-description">
+        Registros conservados en memoria
+      </span>
+
+    </article>
+
+    <!-- ACK -->
+
+    <article class="summary-card">
+
+      <div class="summary-top">
+
+        <span class="summary-label">
+          ACK enviados
+        </span>
+
+        <span class="summary-icon green" aria-hidden="true">
+          ✓
+        </span>
+
+      </div>
+
+      <strong class="summary-value">
+        {{ loaded ? (totalAck | number) : '—' }}
+      </strong>
+
+      <span class="summary-description">
+        Procesamientos confirmados al broker
+      </span>
+
+    </article>
+
+    <!-- NACK -->
+
+    <article class="summary-card">
+
+      <div class="summary-top">
+
+        <span class="summary-label">
+          NACK enviados
+        </span>
+
+        <span class="summary-icon red" aria-hidden="true">
+          !
+        </span>
+
+      </div>
+
+      <strong class="summary-value">
+        {{ loaded ? (totalNack | number) : '—' }}
+      </strong>
+
+      <span class="summary-description">
+        Procesamientos rechazados al broker
+      </span>
+
+    </article>
+
+    <!-- CONSUMIDORES -->
+
+    <article class="summary-card">
+
+      <div class="summary-top">
+
+        <span class="summary-label">
+          Consumidores con actividad
+        </span>
+
+        <span class="summary-icon cyan" aria-hidden="true">
+          ◇
+        </span>
+
+      </div>
+
+      <strong class="summary-value">
+        {{ loaded ? (totalConsumers | number) : '—' }}
+      </strong>
+
+      <span class="summary-description">
+        De 3 tipos de consumidores disponibles
+      </span>
+
+    </article>
+
+  </div>
+
+  <!-- ==========================================
+       HISTORIAL DE PROCESAMIENTO
+       ========================================== -->
+
+  <section class="notifications-panel">
+
+    <div class="panel-header">
+
+      <div>
+
+        <span class="section-kicker">
+          TRAZABILIDAD DE MENSAJERÍA
+        </span>
+
+        <h2>Historial de procesamiento</h2>
+
+        <p>
+          Consulta los resultados de los mensajes
+          procesados por los consumidores RabbitMQ.
+        </p>
+
+      </div>
+
+      <span class="count-tag" *ngIf="loaded">
+        {{ totalEvents }} registros
+      </span>
+
+    </div>
+
+    <!-- ======================================
+         FILTROS
+         ====================================== -->
+
+    <div class="notifications-toolbar">
+
+      <div class="filter-group">
+
+        <label for="consumer-filter">
+          Consumidor
+        </label>
+
+        <select
+          id="consumer-filter"
+          name="selectedConsumer"
+          [(ngModel)]="selectedConsumer">
+
+          <option value="ALL">
+            Todos los consumidores
+          </option>
+
+          <option value="EMAIL">
+            Email
+          </option>
+
+          <option value="PREP">
+            Preparación
+          </option>
+
+          <option value="VOUCHER">
+            Voucher
+          </option>
+
+        </select>
+
+      </div>
+
+      <div class="filter-group">
+
+        <label for="result-filter">
+          Resultado
+        </label>
+
+        <select
+          id="result-filter"
+          name="selectedResult"
+          [(ngModel)]="selectedResult">
+
+          <option value="ALL">
+            Todos los resultados
+          </option>
+
+          <option value="ACK">
+            ACK
+          </option>
+
+          <option value="NACK">
+            NACK
+          </option>
+
+        </select>
+
+      </div>
+
+      <div class="toolbar-meta">
+
+        <strong>
+          {{ filteredHistory.length }} registros visibles
+        </strong>
+
+        <small *ngIf="lastUpdated">
+          Última consulta:
+          {{ lastUpdated | date:'dd/MM/yyyy HH:mm:ss' }}
+        </small>
+
+      </div>
+
+    </div>
+
+    <!-- ======================================
+         MENSAJE DE ERROR
+         ====================================== -->
+
+    <div
+      *ngIf="error"
+      class="notification-error"
+      role="alert">
+
+      <span class="error-icon" aria-hidden="true">
+        !
+      </span>
+
+      <div class="error-content">
+
+        <strong>
+          No se pudo consultar Notificaciones
+        </strong>
+
+        <p>{{ error }}</p>
+
+      </div>
+
+      <button
+        type="button"
+        class="retry-button"
+        (click)="loadHistory()"
+        [disabled]="loading">
+
+        Reintentar
+
+      </button>
+
+    </div>
+
+    <!-- ======================================
+         CARGANDO POR PRIMERA VEZ
+         ====================================== -->
+
+    <div
+      *ngIf="loading && !loaded"
+      class="notification-message"
+      role="status">
+
+      <span class="loading-spinner"></span>
+
+      <strong>
+        Cargando historial
+      </strong>
+
+      <p>
+        Consultando registros de procesamiento
+        del servicio de Notificaciones.
+      </p>
+
+    </div>
+
+    <!-- ======================================
+         HISTORIAL VACIO
+         ====================================== -->
+
+    <div
+      *ngIf="
+        loaded &&
+        !error &&
+        history.length === 0
+      "
+      class="notification-message">
+
+      <span class="empty-icon" aria-hidden="true">
+        ▤
+      </span>
+
+      <h3>No hay notificaciones registradas</h3>
+
+      <p>
+        El historial está vacío. Los eventos aparecerán
+        cuando los consumidores procesen nuevos mensajes.
+      </p>
+
+    </div>
+
+    <!-- ======================================
+         SIN COINCIDENCIAS
+         ====================================== -->
+
+    <div
+      *ngIf="
+        loaded &&
+        !error &&
+        history.length > 0 &&
+        filteredHistory.length === 0
+      "
+      class="notification-message">
+
+      <span class="empty-icon" aria-hidden="true">
+        ⌕
+      </span>
+
+      <h3>No se encontraron coincidencias</h3>
+
+      <p>
+        No existen registros que coincidan
+        con los filtros seleccionados.
+      </p>
+
+      <button
+        type="button"
+        class="clear-filters-button"
+        (click)="selectedConsumer = 'ALL'; selectedResult = 'ALL'">
+
+        Limpiar filtros
+
+      </button>
+
+    </div>
+
+    <!-- ======================================
+         TABLA DE REGISTROS
+         ====================================== -->
+
+    <div
+      *ngIf="
+        !error &&
+        filteredHistory.length > 0
+      "
+      class="notifications-table-wrapper">
+
+      <table class="notifications-table">
+
+        <thead>
+
+          <tr>
+            <th scope="col">PROCESADO</th>
+            <th scope="col">CONSUMIDOR</th>
+            <th scope="col">RESULTADO</th>
+            <th scope="col">RESERVA</th>
+            <th scope="col">ESTADO</th>
+            <th scope="col">TIPO DE EVENTO</th>
+            <th scope="col">CORRELATION ID</th>
+            <th scope="col">DETALLE</th>
+          </tr>
+
+        </thead>
+
+        <tbody>
+
+          <tr
+            *ngFor="
+              let record of filteredHistory;
+              trackBy: trackByEvent
+            ">
+
+            <!-- FECHA -->
+
+            <td class="date-cell">
+
+              {{
+                record.processedAt
+                  ? (record.processedAt |
+                      date:'dd/MM/yyyy HH:mm:ss')
+                  : '—'
+              }}
+
+            </td>
+
+            <!-- CONSUMIDOR -->
+
+            <td>
+
+              <span
+                class="consumer-badge"
+                [class.consumer-email]="record.consumer === 'EMAIL'"
+                [class.consumer-prep]="record.consumer === 'PREP'"
+                [class.consumer-voucher]="record.consumer === 'VOUCHER'">
+
+                {{
+                  record.consumer === 'EMAIL'
+                    ? 'Email'
+                    : record.consumer === 'PREP'
+                      ? 'Preparación'
+                      : record.consumer === 'VOUCHER'
+                        ? 'Voucher'
+                        : record.consumer
+                }}
+
+              </span>
+
+            </td>
+
+            <!-- RESULTADO -->
+
+            <td>
+
+              <span
+                class="result-badge"
+                [class.ack]="record.result === 'ACK'"
+                [class.nack]="record.result === 'NACK'">
+
+                <span class="result-dot" aria-hidden="true"></span>
+
+                {{ record.result }}
+
+              </span>
+
+            </td>
+
+            <!-- RESERVA -->
+
+            <td>
+
+              <strong class="booking-value">
+                {{ record.bookingId ?? '—' }}
+              </strong>
+
+            </td>
+
+            <!-- ESTADO -->
+
+            <td>
+              {{ record.status || '—' }}
+            </td>
+
+            <!-- TIPO DE EVENTO -->
+
+            <td>
+              <span class="event-type">
+                {{ record.type || '—' }}
+              </span>
+            </td>
+
+            <!-- CORRELATION ID -->
+
+            <td class="mono-cell">
+
+              {{ record.correlationId || '—' }}
+
+            </td>
+
+            <!-- DETALLE -->
+
+            <td class="detail-cell">
+
+              {{
+                record.detail ||
+                record.message ||
+                '—'
+              }}
+
+            </td>
+
+          </tr>
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+    <!-- ======================================
+         PIE DEL HISTORIAL
+         ====================================== -->
+
+    <div class="panel-footer">
+
+      <span>
+        Información obtenida del servicio de Notificaciones
+      </span>
+
+      <span *ngIf="lastUpdated">
+        Última consulta:
+        {{ lastUpdated | date:'dd/MM/yyyy HH:mm:ss' }}
+      </span>
+
+    </div>
+
+  </section>
+
+  <!-- ==========================================
+       INFORMACION TECNICA
+       ========================================== -->
+
+  <section class="technical-note">
+
+    <span class="technical-icon" aria-hidden="true">
+      ⓘ
+    </span>
+
+    <div>
+
+      <strong>
+        Información técnica del historial
+      </strong>
+
+      <p>
+        El servicio conserva hasta 200 registros
+        recientes en memoria. Estos registros
+        se reinician cuando se vuelve a iniciar
+        el microservicio.
+      </p>
+
+      <p>
+        ACK y NACK representan confirmaciones
+        enviadas al broker RabbitMQ.
+        No equivalen a entregas verificadas
+        de correos electrónicos.
+      </p>
+
+    </div>
+
+  </section>
+
+</section>
