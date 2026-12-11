@@ -1,6 +1,6 @@
 
 /* ==========================================
-   CAMPUSLAB - GESTION DE RESERVAS
+   CAMPUSLAB - GESTIÓN DE RESERVAS
    ========================================== */
 
 :host {
@@ -8,110 +8,123 @@
   min-width: 0;
 }
 
+* {
+  box-sizing: border-box;
+}
+
 .bookings-page {
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 23px;
   min-width: 0;
-  color: #173154;
+  width: 100%;
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  color: #172b4d;
 }
 
-/* ==========================================
-   ENCABEZADO
-   ========================================== */
+/* ENCABEZADO */
 
 .page-header {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  justify-content: space-between;
   gap: 20px;
+  flex-wrap: wrap;
 }
 
 .eyebrow,
 .section-kicker {
   display: block;
-  margin-bottom: 8px;
+  margin-bottom: 9px;
   color: #2563eb;
   font-size: 10px;
   font-weight: 800;
-  letter-spacing: 1.1px;
+  letter-spacing: 1px;
 }
 
 .page-header h2 {
   margin: 0;
-  color: #102e55;
-  font-size: clamp(24px, 3vw, 31px);
+  font-size: clamp(25px, 3vw, 31px);
   font-weight: 800;
-  letter-spacing: -0.8px;
+  letter-spacing: -0.7px;
+  color: #0f294a;
 }
 
 .page-header p {
-  margin: 9px 0 0;
-  color: #8292a8;
-  font-size: 13px;
+  margin: 7px 0 0;
+  color: #64748b;
+  font-size: 12px;
   line-height: 1.6;
 }
 
 .header-actions {
   display: flex;
   align-items: center;
-  gap: 11px;
-  flex-shrink: 0;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.primary-button,
+.secondary-button,
+.clear-button,
+.action-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 14px;
+  min-height: 39px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.primary-button {
+  background: #2563eb;
+  border: 1px solid #2563eb;
+  color: #fff;
+}
+
+.primary-button:hover:not(:disabled) {
+  background: #1d4ed8;
+}
+
+.secondary-button,
+.clear-button {
+  background: #fff;
+  border: 1px solid #dbe4ef;
+  color: #334155;
+}
+
+.secondary-button:hover:not(:disabled),
+.clear-button:hover:not(:disabled) {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #1d4ed8;
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .role-badge {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 13px;
+  padding: 9px 12px;
+  border: 1px solid #dbeafe;
   border-radius: 999px;
-  border: 1px solid #dbe7f8;
-  background: white;
-  color: #2563eb;
-  font-size: 11px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 10px;
   font-weight: 800;
 }
 
-.role-dot {
-  width: 7px;
-  height: 7px;
-  background: #2563eb;
-  border-radius: 50%;
-}
-
-.primary-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  padding: 12px 17px;
-  border: 1px solid #2563eb;
-  border-radius: 11px;
-  background: #2563eb;
-  color: white;
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 800;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background 0.2s ease,
-    transform 0.2s ease;
-}
-
-.primary-button:hover:not(:disabled) {
-  background: #1d4ed8;
-  transform: translateY(-1px);
-}
-
-.primary-button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-/* ==========================================
-   ESTADISTICAS
-   ========================================== */
+/* TARJETAS DE ESTADÍSTICAS */
 
 .stats-grid {
   display: grid;
@@ -123,389 +136,137 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: 21px;
-  border: 1px solid #e2eaf4;
-  border-radius: 18px;
-  background: white;
-  box-shadow: 0 7px 24px rgba(28, 56, 93, 0.045);
-  transition:
-    transform 0.2s ease,
-    box-shadow 0.2s ease;
-}
-
-.stat-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 11px 28px rgba(28, 56, 93, 0.08);
+  min-height: 145px;
+  padding: 20px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 3px 13px rgba(15, 41, 74, 0.04);
 }
 
 .stat-top {
   display: flex;
-  align-items: flex-start;
   justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 18px;
+  align-items: center;
+  gap: 9px;
+}
+
+.stat-label {
+  color: #475569;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .stat-icon {
   display: grid;
   place-items: center;
-  width: 43px;
-  height: 43px;
-  border-radius: 12px;
-  font-size: 22px;
-  font-weight: 800;
+  width: 35px;
+  height: 35px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  font-size: 19px;
 }
 
 .stat-blue {
-  background: #eaf2ff;
+  background: #eff6ff;
   color: #2563eb;
 }
 
 .stat-orange {
-  background: #fff3e5;
+  background: #fff7ed;
   color: #d97706;
 }
 
 .stat-purple {
-  background: #f3eaff;
+  background: #f5f3ff;
   color: #7c3aed;
 }
 
 .stat-cyan {
-  background: #e6faff;
+  background: #ecfeff;
   color: #0891b2;
-}
-
-.stat-indicator {
-  padding: 6px 8px;
-  border-radius: 6px;
-  background: #f5f8fc;
-  color: #9aa8ba;
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 0.4px;
-}
-
-.stat-label {
-  color: #64748b;
-  font-size: 12px;
-  font-weight: 700;
 }
 
 .stat-value {
   display: block;
-  margin: 9px 0 6px;
-  color: #102e55;
-  font-size: 32px;
-  font-weight: 850;
+  margin: 14px 0 7px;
+  color: #0f294a;
+  font-size: 29px;
   line-height: 1.1;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
 }
 
 .stat-card p {
   margin: 0;
-  color: #9aa8ba;
-  font-size: 11px;
+  color: #94a3b8;
+  font-size: 10px;
   line-height: 1.5;
 }
 
-/* ==========================================
-   FORMULARIO Y RESUMEN
-   ========================================== */
+/* PANELES */
 
-.workspace-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr);
-  gap: 18px;
-}
-
+.table-section,
 .form-card,
 .summary-card,
-.table-section {
+.ep3-booking-flow {
   min-width: 0;
-  padding: 24px;
-  border: 1px solid #e2eaf4;
-  border-radius: 19px;
-  background: white;
-  box-shadow: 0 8px 26px rgba(28, 56, 93, 0.045);
+  padding: 21px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 3px 13px rgba(15, 41, 74, 0.04);
 }
 
+/* LISTADO DE RESERVAS */
+
+.table-header,
 .card-heading {
   display: flex;
-  align-items: flex-start;
   justify-content: space-between;
+  align-items: flex-start;
   gap: 15px;
-  margin-bottom: 24px;
+  margin-bottom: 19px;
 }
 
+.table-header h3,
 .card-heading h3 {
   margin: 0;
-  color: #102e55;
-  font-size: 18px;
+  color: #1e293b;
+  font-size: 17px;
   font-weight: 800;
 }
 
+.table-header p,
 .card-heading p {
-  margin: 8px 0 0;
-  color: #94a3b8;
-  font-size: 12px;
-  line-height: 1.6;
-}
-
-.card-icon {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  flex-shrink: 0;
-  border-radius: 12px;
-  background: #eaf2ff;
-  color: #2563eb;
-  font-size: 27px;
-  font-weight: 500;
-}
-
-/* ==========================================
-   CAMPOS DEL FORMULARIO
-   ========================================== */
-
-.form-card form {
-  display: flex;
-  flex-direction: column;
-  gap: 21px;
-}
-
-.form-fields {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.form-fields label {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  gap: 8px;
-}
-
-.form-fields label > span {
-  color: #415573;
-  font-size: 12px;
-  font-weight: 800;
-}
-
-.form-fields input {
-  width: 100%;
-  min-width: 0;
-  padding: 13px 14px;
-  box-sizing: border-box;
-  border: 1px solid #dce5f1;
-  border-radius: 10px;
-  outline: none;
-  background: #fbfdff;
-  color: #173154;
-  font-family: inherit;
-  font-size: 12px;
-  transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
-}
-
-.form-fields input:focus {
-  background: white;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
-}
-
-.form-fields input[readonly] {
-  background: #f1f5f9;
-  color: #64748b;
-}
-
-.form-fields small {
-  color: #9aa8ba;
-  font-size: 10px;
-  line-height: 1.5;
-}
-
-.form-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding-top: 18px;
-  border-top: 1px solid #edf2f8;
-}
-
-.request-hint {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  max-width: 270px;
-  color: #8495ab;
-  font-size: 11px;
-  line-height: 1.5;
-}
-
-.request-hint span {
-  color: #2563eb;
-  font-size: 18px;
-}
-
-/* ==========================================
-   RESUMEN DE ESTADOS
-   ========================================== */
-
-.status-overview {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.overview-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 0;
-  border-bottom: 1px solid #edf2f8;
-}
-
-.overview-row:last-child {
-  border-bottom: none;
-}
-
-.overview-dot {
-  width: 9px;
-  height: 9px;
-  flex-shrink: 0;
-  border-radius: 50%;
-}
-
-.dot-requested {
-  background: #f59e0b;
-}
-
-.dot-approved {
-  background: #2563eb;
-}
-
-.dot-preparing {
-  background: #8b5cf6;
-}
-
-.dot-in-use {
-  background: #06b6d4;
-}
-
-.overview-row > div {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-width: 0;
-  gap: 4px;
-}
-
-.overview-row strong {
-  color: #334155;
-  font-size: 12px;
-  font-weight: 800;
-}
-
-.overview-row small {
-  color: #94a3b8;
-  font-size: 10px;
-}
-
-.overview-count {
-  display: grid;
-  place-items: center;
-  min-width: 29px;
-  height: 29px;
-  padding: 0 5px;
-  border-radius: 8px;
-  background: #f1f5f9;
-  color: #173154;
-  font-size: 12px;
-  font-weight: 800;
-}
-
-.summary-note {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  margin-top: 17px;
-  padding: 13px;
-  border-radius: 11px;
-  border: 1px solid #dbeafe;
-  background: #f4f8ff;
-}
-
-.summary-note > span {
-  color: #2563eb;
-  font-size: 20px;
-}
-
-.summary-note p {
-  margin: 0;
-  color: #64748b;
-  font-size: 11px;
-  line-height: 1.6;
-}
-
-/* ==========================================
-   TABLA DE RESERVAS
-   ========================================== */
-
-.table-section {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-}
-
-.table-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 15px;
-  margin-bottom: 22px;
-}
-
-.table-header h3 {
-  margin: 0;
-  color: #102e55;
-  font-size: 19px;
-  font-weight: 800;
-}
-
-.table-header p {
   margin: 7px 0 0;
   color: #94a3b8;
-  font-size: 12px;
+  font-size: 11px;
+  line-height: 1.6;
 }
 
 .results-badge {
   flex-shrink: 0;
-  padding: 9px 12px;
-  border-radius: 9px;
+  padding: 8px 10px;
   border: 1px solid #dbeafe;
-  background: #edf5ff;
-  color: #2563eb;
-  font-size: 11px;
+  border-radius: 8px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 10px;
   font-weight: 800;
 }
 
-/* ==========================================
-   FILTROS
-   ========================================== */
+/* FILTROS */
 
 .filters-bar {
   display: flex;
   align-items: flex-end;
   gap: 12px;
-  padding: 16px;
-  margin-bottom: 19px;
-  border: 1px solid #e5edf7;
-  border-radius: 13px;
-  background: #f8fbff;
+  padding: 15px;
+  margin-bottom: 18px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #f8fafc;
 }
 
 .search-field,
@@ -521,19 +282,18 @@
 }
 
 .filter-field {
-  width: 205px;
-  flex-shrink: 0;
+  width: 210px;
 }
 
 .filter-label {
-  color: #64748b;
+  color: #475569;
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .search-input-wrapper {
-  position: relative;
   display: block;
+  position: relative;
 }
 
 .search-icon {
@@ -542,112 +302,99 @@
   top: 50%;
   transform: translateY(-50%);
   color: #94a3b8;
-  font-size: 23px;
+  font-size: 22px;
   pointer-events: none;
 }
 
 .filters-bar input,
-.filters-bar select {
+.filters-bar select,
+.form-fields input,
+.form-fields select {
   width: 100%;
   min-width: 0;
-  height: 42px;
-  box-sizing: border-box;
-  border: 1px solid #dce5f1;
-  border-radius: 9px;
-  outline: none;
-  background: white;
+  min-height: 42px;
+  border: 1px solid #dbe4ef;
+  border-radius: 8px;
+  background: #fff;
   color: #334155;
-  font-family: inherit;
+  font: inherit;
   font-size: 12px;
+  outline: none;
 }
 
 .filters-bar input {
-  padding: 0 13px 0 40px;
+  padding: 9px 12px 9px 40px;
 }
 
 .filters-bar select {
-  padding: 0 12px;
-  cursor: pointer;
+  padding: 9px 12px;
+}
+
+.form-fields input,
+.form-fields select {
+  padding: 10px 12px;
 }
 
 .filters-bar input:focus,
-.filters-bar select:focus {
+.filters-bar select:focus,
+.form-fields input:focus,
+.form-fields select:focus {
   border-color: #2563eb;
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
 }
 
-.clear-button {
-  height: 42px;
-  padding: 0 13px;
-  border: 1px solid #dce5f1;
-  border-radius: 9px;
-  background: white;
+.form-fields input[readonly] {
+  background: #f1f5f9;
   color: #64748b;
-  font-family: inherit;
-  font-size: 11px;
-  font-weight: 800;
-  cursor: pointer;
-  white-space: nowrap;
 }
 
-.clear-button:hover:not(:disabled) {
-  background: #edf4ff;
-  color: #2563eb;
-}
-
-.clear-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-/* ==========================================
-   TABLA RESPONSIVE
-   ========================================== */
+/* TABLA */
 
 .table-scroll {
   width: 100%;
   max-width: 100%;
   overflow-x: auto;
-  border: 1px solid #e5edf7;
-  border-radius: 13px;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
 }
 
 table {
   width: 100%;
-  min-width: 760px;
+  min-width: 770px;
   border-collapse: collapse;
-  background: white;
+  text-align: left;
 }
 
 thead {
-  background: #f5f8fc;
+  background: #f8fafc;
 }
 
 th {
-  padding: 15px 13px;
-  color: #8393a9;
+  padding: 13px 14px;
+  color: #64748b;
+  border-bottom: 1px solid #e2e8f0;
   font-size: 10px;
   font-weight: 800;
-  text-align: left;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.35px;
   white-space: nowrap;
 }
 
 td {
-  padding: 15px 13px;
-  border-top: 1px solid #edf2f8;
+  padding: 14px;
+  border-bottom: 1px solid #edf2f7;
   color: #334155;
-  font-size: 12px;
+  font-size: 11px;
+  line-height: 1.5;
   vertical-align: middle;
 }
 
-tbody tr:hover {
-  background: #fbfdff;
+tbody tr:last-child td {
+  border-bottom: 0;
 }
 
-/* ==========================================
-   IDENTIFICADORES Y RECURSOS
-   ========================================== */
+tbody tr:hover {
+  background: #fafcff;
+}
 
 .booking-id {
   display: inline-flex;
@@ -658,56 +405,47 @@ tbody tr:hover {
 .booking-id-icon {
   display: grid;
   place-items: center;
-  flex-shrink: 0;
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
-  background: #eaf2ff;
+  width: 29px;
+  height: 29px;
+  border-radius: 7px;
+  background: #eff6ff;
   color: #2563eb;
-  font-size: 17px;
+  font-size: 16px;
 }
 
 .booking-id strong {
-  color: #173154;
-  font-size: 12px;
+  color: #1e293b;
+  font-variant-numeric: tabular-nums;
 }
 
 .student-email {
-  color: #52657f;
-  font-size: 11px;
+  color: #475569;
   overflow-wrap: anywhere;
 }
 
 .resource-label {
-  display: inline-flex;
-  padding: 7px 9px;
-  border: 1px solid #dce5f1;
-  border-radius: 8px;
-  background: #f8fafc;
-  color: #415573;
-  font-size: 11px;
-  font-weight: 800;
-  white-space: nowrap;
+  color: #334155;
+  font-weight: 700;
+  overflow-wrap: anywhere;
 }
 
-/* ==========================================
-   ESTADOS COLOREADOS
-   ========================================== */
+/* ETIQUETAS DE ESTADO */
 
 .status-pill {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 7px 10px;
-  border-radius: 8px;
+  padding: 6px 9px;
+  border-radius: 7px;
+  background: #f1f5f9;
+  color: #475569;
   font-size: 10px;
   font-weight: 800;
   white-space: nowrap;
-  background: #f1f5f9;
-  color: #64748b;
 }
 
 .status-dot {
+  display: inline-block;
   width: 6px;
   height: 6px;
   border-radius: 50%;
@@ -715,60 +453,53 @@ tbody tr:hover {
 }
 
 .status-requested {
-  background: #fff3e3;
-  color: #b45309;
+  color: #854d0e;
+  background: #fef9c3;
 }
 
 .status-approved {
-  background: #eaf2ff;
-  color: #1d4ed8;
+  color: #166534;
+  background: #dcfce7;
 }
 
 .status-preparing {
-  background: #f3eaff;
-  color: #7c3aed;
+  color: #6d28d9;
+  background: #ede9fe;
 }
 
 .status-in-use {
-  background: #e6faff;
-  color: #0891b2;
+  color: #1d4ed8;
+  background: #dbeafe;
 }
 
 .status-returned {
-  background: #e8f8ed;
-  color: #15803d;
+  color: #475569;
+  background: #f1f5f9;
 }
 
 .status-cancelled {
-  background: #fef2f2;
-  color: #b91c1c;
+  color: #be123c;
+  background: #ffe4e6;
 }
 
 .status-default {
-  background: #f1f5f9;
   color: #64748b;
+  background: #f1f5f9;
 }
-
-/* ==========================================
-   FLUJO ASOCIADO
-   ========================================== */
 
 .async-process {
   display: inline-flex;
-  align-items: center;
-  padding: 7px 9px;
+  padding: 6px 9px;
+  border-radius: 7px;
   border: 1px solid #dbeafe;
-  border-radius: 8px;
-  background: #f0f6ff;
-  color: #3365ad;
+  background: #eff6ff;
+  color: #1d4ed8;
   font-size: 10px;
   font-weight: 700;
   white-space: nowrap;
 }
 
-/* ==========================================
-   ACCIONES
-   ========================================== */
+/* ACCIONES */
 
 .booking-actions {
   display: flex;
@@ -779,54 +510,43 @@ tbody tr:hover {
 
 .action-button {
   padding: 8px 11px;
-  border: 1px solid #2563eb;
-  border-radius: 8px;
-  background: #2563eb;
-  color: white;
-  font-family: inherit;
+  min-height: 33px;
+  border: 1px solid #dbe4ef;
+  background: #fff;
+  color: #334155;
   font-size: 10px;
-  font-weight: 800;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background 0.2s ease;
 }
 
 .action-button:hover:not(:disabled) {
-  background: #1d4ed8;
+  border-color: #2563eb;
+  background: #eff6ff;
+  color: #1d4ed8;
 }
 
-.action-button.action-cancel {
+.action-cancel {
   border-color: #fecaca;
-  background: #fff2f2;
   color: #b91c1c;
 }
 
-.action-button.action-cancel:hover:not(:disabled) {
+.action-cancel:hover:not(:disabled) {
   background: #fee2e2;
-}
-
-.action-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+  color: #b91c1c;
 }
 
 .no-actions {
   color: #94a3b8;
-  font-size: 11px;
+  font-size: 10px;
 }
 
-/* ==========================================
-   ESTADOS DE CARGA Y MENSAJES
-   ========================================== */
+/* ESTADOS VACÍOS Y MENSAJES */
 
 .loading,
 .table-loading,
 .error-message,
 .success-message {
-  padding: 14px 16px;
-  border-radius: 11px;
+  padding: 13px 16px;
+  border-radius: 9px;
   font-size: 12px;
-  font-weight: 700;
   line-height: 1.6;
 }
 
@@ -841,23 +561,7 @@ tbody tr:hover {
 }
 
 .table-loading {
-  margin-bottom: 14px;
-}
-
-.loading-spinner {
-  display: inline-block;
-  width: 13px;
-  height: 13px;
-  border: 3px solid #dbeafe;
-  border-top-color: #2563eb;
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
+  margin-bottom: 15px;
 }
 
 .error-message {
@@ -867,65 +571,231 @@ tbody tr:hover {
 }
 
 .success-message {
-  display: flex;
-  align-items: center;
-  gap: 10px;
   border: 1px solid #bbf7d0;
   background: #f0fdf4;
   color: #15803d;
+}
+
+.loading-spinner {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  border: 3px solid #dbeafe;
+  border-top-color: #2563eb;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
 }
 
 .empty-state {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 9px;
-  padding: 34px 20px;
-  border: 1px dashed #dbe5f2;
-  border-radius: 13px;
-  background: #fafcff;
+  justify-content: center;
+  gap: 10px;
+  min-height: 180px;
+  padding: 30px 20px;
   text-align: center;
 }
 
 .empty-icon {
-  color: #93c5fd;
-  font-size: 36px;
+  display: grid;
+  place-items: center;
+  width: 47px;
+  height: 47px;
+  border-radius: 12px;
+  background: #eff6ff;
+  color: #2563eb;
+  font-size: 25px;
 }
 
 .empty-state h3 {
   margin: 0;
-  color: #173154;
-  font-size: 16px;
+  color: #334155;
+  font-size: 14px;
 }
 
 .empty-state p {
   margin: 0;
   color: #94a3b8;
-  font-size: 12px;
+  font-size: 11px;
   line-height: 1.6;
 }
 
-.empty-state .clear-button {
-  margin-top: 10px;
-}
-
 .table-footnote {
-  margin: 14px 0 0;
+  margin: 16px 0 0;
   color: #94a3b8;
   font-size: 10px;
   line-height: 1.6;
 }
 
-/* ==========================================
-   FLUJO ASINCRONO DESPLEGABLE
-   ========================================== */
+/* FORMULARIO Y RESUMEN */
+
+.workspace-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.8fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.card-icon {
+  display: grid;
+  place-items: center;
+  width: 39px;
+  height: 39px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  background: #eff6ff;
+  color: #2563eb;
+  font-size: 25px;
+}
+
+.form-card form {
+  display: flex;
+  flex-direction: column;
+  gap: 21px;
+}
+
+.form-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 17px;
+}
+
+.form-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.form-fields label > span {
+  color: #475569;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.form-fields small {
+  color: #94a3b8;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.form-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding-top: 18px;
+  border-top: 1px solid #edf2f7;
+}
+
+.request-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 270px;
+  color: #64748b;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.request-hint span {
+  color: #2563eb;
+  font-size: 18px;
+}
+
+.status-overview {
+  display: flex;
+  flex-direction: column;
+}
+
+.overview-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 0;
+  border-bottom: 1px solid #edf2f7;
+}
+
+.overview-row:last-child {
+  border-bottom: 0;
+}
+
+.overview-dot {
+  width: 9px;
+  height: 9px;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+
+.dot-requested { background: #f59e0b; }
+.dot-approved { background: #22c55e; }
+.dot-preparing { background: #8b5cf6; }
+.dot-in-use { background: #2563eb; }
+
+.overview-row > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1;
+  min-width: 0;
+}
+
+.overview-row strong {
+  color: #334155;
+  font-size: 12px;
+}
+
+.overview-row small {
+  color: #94a3b8;
+  font-size: 10px;
+}
+
+.overview-count {
+  display: grid;
+  place-items: center;
+  min-width: 29px;
+  height: 29px;
+  padding: 0 7px;
+  border-radius: 7px;
+  background: #f1f5f9;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.summary-note {
+  display: flex;
+  gap: 10px;
+  margin-top: 17px;
+  padding: 13px;
+  border-radius: 9px;
+  border: 1px solid #dbeafe;
+  background: #eff6ff;
+}
+
+.summary-note > span {
+  color: #2563eb;
+  font-size: 20px;
+}
+
+.summary-note p {
+  margin: 0;
+  color: #64748b;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+/* FLUJO TÉCNICO RABBITMQ */
 
 .ep3-booking-flow {
+  padding: 0;
   overflow: hidden;
-  border: 1px solid #e2eaf4;
-  border-radius: 19px;
-  background: white;
-  box-shadow: 0 8px 26px rgba(28, 56, 93, 0.045);
 }
 
 .ep3-booking-header {
@@ -933,33 +803,27 @@ tbody tr:hover {
   align-items: center;
   justify-content: space-between;
   gap: 15px;
-  padding: 22px 24px;
+  padding: 19px 21px;
   cursor: pointer;
-  list-style: none;
-}
-
-.ep3-booking-header::-webkit-details-marker {
-  display: none;
 }
 
 .ep3-booking-header h3 {
-  margin: 8px 0 6px;
-  color: #173154;
-  font-size: 17px;
+  margin: 7px 0;
+  color: #1e293b;
+  font-size: 16px;
 }
 
 .ep3-booking-header p {
   margin: 0;
   color: #94a3b8;
-  font-size: 12px;
-  line-height: 1.6;
+  font-size: 11px;
+  line-height: 1.5;
 }
 
 .ep3-booking-badge {
-  display: inline-flex;
   padding: 6px 9px;
-  border-radius: 7px;
-  background: #edf5ff;
+  border-radius: 6px;
+  background: #eff6ff;
   color: #2563eb;
   font-size: 9px;
   font-weight: 800;
@@ -967,102 +831,95 @@ tbody tr:hover {
 }
 
 .expand-label {
-  flex-shrink: 0;
   color: #2563eb;
   font-size: 11px;
-  font-weight: 800;
-}
-
-.ep3-booking-flow[open] .expand-label {
-  color: #64748b;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .ep3-booking-content {
-  padding: 0 24px 24px;
+  padding: 0 21px 21px;
 }
 
 .booking-flow-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
+  gap: 13px;
 }
 
 .booking-flow-card {
   min-width: 0;
-  padding: 17px;
-  border: 1px solid #e5edf7;
-  border-radius: 13px;
-  background: #f8fbff;
+  padding: 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  background: #f8fafc;
 }
 
 .booking-state {
   display: inline-flex;
   padding: 6px 9px;
-  border-radius: 7px;
+  border-radius: 6px;
   font-size: 10px;
   font-weight: 800;
 }
 
 .booking-state.requested {
-  color: #b45309;
-  background: #fff3e3;
+  color: #854d0e;
+  background: #fef9c3;
 }
 
 .booking-state.approved {
-  color: #1d4ed8;
-  background: #eaf2ff;
+  color: #166534;
+  background: #dcfce7;
 }
 
 .booking-state.returned {
-  color: #15803d;
-  background: #e8f8ed;
+  color: #475569;
+  background: #e2e8f0;
 }
 
 .booking-flow-card h4 {
-  margin: 14px 0 8px;
-  color: #173154;
-  font-size: 14px;
+  margin: 13px 0 8px;
+  color: #334155;
+  font-size: 13px;
 }
 
 .booking-flow-card p {
-  margin: 0 0 10px;
-  color: #8495ab;
+  margin: 0 0 8px;
+  color: #64748b;
   font-size: 11px;
 }
 
 .booking-flow-card code {
   display: inline-block;
   padding: 6px 8px;
-  margin-bottom: 12px;
-  border-radius: 7px;
-  background: #eaf2ff;
+  margin-bottom: 11px;
+  border-radius: 6px;
+  background: #dbeafe;
   color: #1d4ed8;
   font-size: 10px;
-  font-weight: 800;
-  overflow-wrap: anywhere;
 }
 
 .booking-route {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  padding: 11px;
-  border: 1px solid #e5edf7;
-  border-radius: 9px;
-  background: white;
+  gap: 7px;
+  padding: 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
 }
 
 .booking-route span {
-  color: #52657f;
+  color: #475569;
   font-size: 10px;
-  font-weight: 700;
   overflow-wrap: anywhere;
 }
 
 .booking-route span:nth-child(even) {
   color: #2563eb;
-  font-weight: 900;
+  font-weight: 800;
 }
 
 .secondary-route {
@@ -1071,9 +928,9 @@ tbody tr:hover {
 
 .dlq-info {
   margin-top: 15px;
-  padding: 14px;
+  padding: 13px;
   border: 1px solid #fed7aa;
-  border-radius: 11px;
+  border-radius: 9px;
   background: #fff7ed;
 }
 
@@ -1089,9 +946,22 @@ tbody tr:hover {
   line-height: 1.6;
 }
 
-/* ==========================================
-   PANTALLAS MEDIANAS
-   ========================================== */
+/* ACCESIBILIDAD */
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+summary:focus-visible {
+  outline: 3px solid #93c5fd;
+  outline-offset: 3px;
+}
+
+#crear-reserva {
+  scroll-margin-top: 24px;
+}
+
+/* RESPONSIVE */
 
 @media (max-width: 1250px) {
   .stats-grid {
@@ -1103,7 +973,7 @@ tbody tr:hover {
   }
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1000px) {
   .booking-flow-grid {
     grid-template-columns: 1fr;
   }
@@ -1111,11 +981,11 @@ tbody tr:hover {
   .form-fields {
     grid-template-columns: 1fr;
   }
-}
 
-/* ==========================================
-   CELULARES
-   ========================================== */
+  .filters-bar {
+    flex-wrap: wrap;
+  }
+}
 
 @media (max-width: 700px) {
   .bookings-page {
@@ -1128,27 +998,33 @@ tbody tr:hover {
   }
 
   .header-actions {
-    justify-content: space-between;
-    flex-wrap: wrap;
-  }
-
-  .stats-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .form-card,
-  .summary-card,
-  .table-section {
-    padding: 18px;
-  }
-
-  .form-footer {
-    flex-direction: column;
     align-items: stretch;
   }
 
-  .request-hint {
-    max-width: none;
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 11px;
+  }
+
+  .stat-card {
+    padding: 15px;
+    min-height: 125px;
+  }
+
+  .stat-value {
+    font-size: 26px;
+  }
+
+  .table-section,
+  .form-card,
+  .summary-card {
+    padding: 16px;
+  }
+
+  .table-header,
+  .card-heading {
+    flex-direction: column;
+    align-items: flex-start;
   }
 
   .filters-bar {
@@ -1161,30 +1037,44 @@ tbody tr:hover {
     width: 100%;
   }
 
-  .table-header {
-    align-items: flex-start;
+  .form-footer {
     flex-direction: column;
+    align-items: stretch;
+  }
+
+  .request-hint {
+    max-width: none;
   }
 
   .ep3-booking-header {
     align-items: flex-start;
     flex-direction: column;
-    padding: 18px;
+  }
+}
+
+@media (max-width: 420px) {
+  .stats-grid {
+    grid-template-columns: 1fr;
   }
 
-  .ep3-booking-content {
-    padding: 0 18px 18px;
+  .stat-card {
+    min-height: 110px;
+  }
+
+  .header-actions .primary-button,
+  .header-actions .secondary-button {
+    flex: 1;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .stat-card,
-  .primary-button,
-  .action-button {
-    transition: none;
-  }
-
   .loading-spinner {
     animation: none;
+  }
+
+  .primary-button,
+  .secondary-button,
+  .action-button {
+    transition: none;
   }
 }

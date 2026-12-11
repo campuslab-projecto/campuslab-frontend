@@ -1,508 +1,151 @@
-
+﻿
 <section class="bookings-page">
 
-  <!-- ======================================
-       ENCABEZADO
-       ====================================== -->
-
+  <!-- ENCABEZADO -->
   <header class="page-header">
-
     <div>
-      <span class="eyebrow">
-        CAMPUSLAB / GESTIÓN ACADÉMICA
-      </span>
-
-      <h2>
-        {{
-          isStudentOnly
-            ? 'Mis reservas'
-            : 'Gestión de reservas'
-        }}
-      </h2>
-
+      <span class="eyebrow">CAMPUSLAB / RESERVAS</span>
+      <h2>{{ isStudentOnly ? 'Mis reservas' : 'Gestión de reservas' }}</h2>
       <p>
-        {{
-          isStudentOnly
-            ? 'Consulta y administra tus solicitudes de laboratorios y equipos.'
-            : 'Supervisa las solicitudes y el estado de las reservas académicas.'
-        }}
+        {{ isStudentOnly
+          ? 'Consulta y administra tus solicitudes de laboratorios y equipos.'
+          : 'Supervisa las solicitudes y el estado de las reservas académicas.' }}
       </p>
     </div>
 
     <div class="header-actions">
-
-      <span class="role-badge">
-        <span class="role-dot"></span>
-        {{ primaryRole }}
-      </span>
+      <a
+        *ngIf="canCreateBooking"
+        href="#crear-reserva"
+        class="primary-button create-anchor">
+        + Nueva reserva
+      </a>
 
       <button
         type="button"
-        class="primary-button"
-        (click)="loadBookings()"
-        [disabled]="
-          loading ||
-          !rolesLoaded ||
-          (!canManageBookings && !isStudentOnly)
-        ">
-
-        <span aria-hidden="true">↻</span>
-
-        {{
-          loading
-            ? 'Actualizando...'
-            : 'Actualizar reservas'
-        }}
-
+        class="secondary-button technical-test-button"
+        (click)="testBffBookings()"
+        [disabled]="!rolesLoaded || (!canManageBookings && !isStudentOnly)">
+        Probar conexión BFF
       </button>
 
-    </div>
+      <span class="role-badge">{{ primaryRole }}</span>
 
+      <button
+        type="button"
+        class="secondary-button"
+        (click)="loadBookings()"
+        [disabled]="loading || !rolesLoaded || (!canManageBookings && !isStudentOnly)">
+        {{ loading ? 'Actualizando...' : '↻ Actualizar' }}
+      </button>
+    </div>
   </header>
 
-  <!-- ======================================
-       MENSAJES
-       ====================================== -->
-
-  <div
-    *ngIf="!rolesLoaded"
-    class="loading">
-
+  <!-- MENSAJES -->
+  <div *ngIf="!rolesLoaded" class="loading">
+    <span class="loading-spinner"></span>
     Verificando permisos de Microsoft...
   </div>
 
-  <div
-    *ngIf="roleError"
-    class="error-message">
-
+  <div *ngIf="roleError" class="error-message" role="alert">
     {{ roleError }}
   </div>
 
-  <div
-    *ngIf="success"
-    class="success-message"
-    role="status">
-
-    <span aria-hidden="true">✓</span>
-    {{ success }}
-
+  <div *ngIf="success" class="success-message" role="status">
+    ✓ {{ success }}
   </div>
 
-  <div
-    *ngIf="error"
-    class="error-message"
-    role="alert">
-
+  <div *ngIf="error" class="error-message" role="alert">
     {{ error }}
   </div>
 
   <ng-container
-    *ngIf="
-      rolesLoaded &&
-      (canManageBookings || isStudentOnly)
-    ">
+    *ngIf="rolesLoaded && (canManageBookings || isStudentOnly)">
 
-    <!-- ======================================
-         INDICADORES DE RESERVAS
-         ====================================== -->
-
+    <!-- ESTADISTICAS -->
     <div class="stats-grid">
 
       <article class="stat-card">
-
         <div class="stat-top">
-
-          <span class="stat-icon stat-blue">
-            ▤
+          <span class="stat-label">
+            {{ isStudentOnly ? 'Mis reservas' : 'Reservas totales' }}
           </span>
-
-          <span class="stat-indicator">
-            TOTAL
-          </span>
-
+          <span class="stat-icon stat-blue">▤</span>
         </div>
-
-        <span class="stat-label">
-          {{
-            isStudentOnly
-              ? 'Mis reservas'
-              : 'Reservas totales'
-          }}
-        </span>
-
-        <strong class="stat-value">
-          {{ totalBookings }}
-        </strong>
-
+        <strong class="stat-value">{{ totalBookings }}</strong>
         <p>Registros disponibles</p>
-
       </article>
 
       <article class="stat-card">
-
         <div class="stat-top">
-
-          <span class="stat-icon stat-orange">
-            ◷
-          </span>
-
-          <span class="stat-indicator">
-            PENDIENTES
-          </span>
-
+          <span class="stat-label">Solicitudes pendientes</span>
+          <span class="stat-icon stat-orange">◷</span>
         </div>
-
-        <span class="stat-label">
-          Solicitadas
-        </span>
-
-        <strong class="stat-value">
-          {{ requestedBookings }}
-        </strong>
-
+        <strong class="stat-value">{{ requestedBookings }}</strong>
         <p>Esperando aprobación</p>
-
       </article>
 
       <article class="stat-card">
-
         <div class="stat-top">
-
-          <span class="stat-icon stat-purple">
-            ◈
-          </span>
-
-          <span class="stat-indicator">
-            PREPARACIÓN
-          </span>
-
+          <span class="stat-label">En preparación</span>
+          <span class="stat-icon stat-purple">◈</span>
         </div>
-
-        <span class="stat-label">
-          En preparación
-        </span>
-
-        <strong class="stat-value">
-          {{ preparingBookings }}
-        </strong>
-
+        <strong class="stat-value">{{ preparingBookings }}</strong>
         <p>Preparación registrada</p>
-
       </article>
 
       <article class="stat-card">
-
         <div class="stat-top">
-
-          <span class="stat-icon stat-cyan">
-            ◉
-          </span>
-
-          <span class="stat-indicator">
-            ACTIVAS
-          </span>
-
+          <span class="stat-label">En uso</span>
+          <span class="stat-icon stat-cyan">◇</span>
         </div>
-
-        <span class="stat-label">
-          En uso
-        </span>
-
-        <strong class="stat-value">
-          {{ inUseBookings }}
-        </strong>
-
+        <strong class="stat-value">{{ inUseBookings }}</strong>
         <p>Reservas marcadas en uso</p>
-
       </article>
 
     </div>
 
-    <!-- ======================================
-         FORMULARIO Y PANEL DE INFORMACION
-         ====================================== -->
-
-    <div class="workspace-grid">
-
-      <!-- FORMULARIO -->
-      <section
-        class="form-card"
-        *ngIf="canCreateBooking">
-
-        <div class="card-heading">
-
-          <div>
-            <span class="section-kicker">
-              NUEVA SOLICITUD
-            </span>
-
-            <h3>Crear reserva</h3>
-
-            <p>
-              Completa los datos para registrar
-              una nueva solicitud académica.
-            </p>
-          </div>
-
-          <span class="card-icon">
-            +
-          </span>
-
-        </div>
-
-        <form (ngSubmit)="createBooking()">
-
-          <div class="form-fields">
-
-            <label>
-
-              <span>Correo del estudiante</span>
-
-              <input
-                type="email"
-                name="userEmail"
-                [(ngModel)]="newBooking.userEmail"
-                [readonly]="isStudentOnly"
-                placeholder="estudiante@duocuc.cl"
-                required
-              />
-
-              <small *ngIf="isStudentOnly">
-                Se utiliza tu cuenta institucional.
-              </small>
-
-            </label>
-
-            <label>
-
-              <span>Laboratorio o recurso</span>
-
-              <input
-                type="text"
-                name="resourceId"
-                [(ngModel)]="newBooking.resourceId"
-                placeholder="Ej.: LAB-REDES-01"
-                required
-              />
-
-              <small>
-                Ingresa el identificador del recurso.
-              </small>
-
-            </label>
-
-          </div>
-
-          <div class="form-footer">
-
-            <div class="request-hint">
-              <span aria-hidden="true">◎</span>
-              La nueva reserva se registrará
-              en estado SOLICITADA.
-            </div>
-
-            <button
-              class="primary-button"
-              type="submit"
-              [disabled]="
-                saving ||
-                !newBooking.userEmail.trim() ||
-                !newBooking.resourceId.trim()
-              ">
-
-              {{
-                saving
-                  ? 'Creando reserva...'
-                  : '+ Crear reserva'
-              }}
-
-            </button>
-
-          </div>
-
-        </form>
-
-      </section>
-
-      <!-- INFORMACION DE GESTION -->
-      <section class="summary-card">
-
-        <div class="card-heading">
-
-          <div>
-            <span class="section-kicker">
-              SEGUIMIENTO ACADÉMICO
-            </span>
-
-            <h3>Estado de las solicitudes</h3>
-
-            <p>
-              Resumen de las etapas de gestión
-              disponibles en CampusLab.
-            </p>
-          </div>
-
-        </div>
-
-        <div class="status-overview">
-
-          <div class="overview-row">
-
-            <span class="overview-dot dot-requested"></span>
-
-            <div>
-              <strong>Solicitadas</strong>
-              <small>Esperando revisión</small>
-            </div>
-
-            <span class="overview-count">
-              {{ requestedBookings }}
-            </span>
-
-          </div>
-
-          <div class="overview-row">
-
-            <span class="overview-dot dot-approved"></span>
-
-            <div>
-              <strong>Aprobadas</strong>
-              <small>Solicitud autorizada</small>
-            </div>
-
-            <span class="overview-count">
-              {{ approvedBookings }}
-            </span>
-
-          </div>
-
-          <div class="overview-row">
-
-            <span class="overview-dot dot-preparing"></span>
-
-            <div>
-              <strong>En preparación</strong>
-              <small>Preparación del recurso</small>
-            </div>
-
-            <span class="overview-count">
-              {{ preparingBookings }}
-            </span>
-
-          </div>
-
-          <div class="overview-row">
-
-            <span class="overview-dot dot-in-use"></span>
-
-            <div>
-              <strong>En uso</strong>
-              <small>Uso registrado</small>
-            </div>
-
-            <span class="overview-count">
-              {{ inUseBookings }}
-            </span>
-
-          </div>
-
-        </div>
-
-        <div class="summary-note">
-
-          <span aria-hidden="true">◇</span>
-
-          <p>
-            Los cambios de estado y las operaciones
-            disponibles dependen de tu rol.
-          </p>
-
-        </div>
-
-      </section>
-
-    </div>
-
-    <!-- ======================================
-         LISTADO Y FILTROS
-         ====================================== -->
-
+    <!-- TABLA DE RESERVAS -->
     <section class="table-section">
 
       <div class="table-header">
-
         <div>
-          <span class="section-kicker">
-            CONTROL DE RESERVAS
-          </span>
-
-          <h3>
-            {{
-              isStudentOnly
-                ? 'Mis solicitudes'
-                : 'Listado de reservas'
-            }}
-          </h3>
-
-          <p>
-            Busca, filtra y consulta los registros
-            disponibles para tu cuenta.
-          </p>
+          <span class="section-kicker">CONTROL DE RESERVAS</span>
+          <h3>{{ isStudentOnly ? 'Mis solicitudes' : 'Listado de reservas' }}</h3>
+          <p>Busca, filtra y consulta los registros disponibles para tu cuenta.</p>
         </div>
 
         <span class="results-badge">
-          {{ filteredBookings.length }}
-          resultado(s)
+          {{ filteredBookings.length }} resultado(s)
         </span>
-
       </div>
 
       <!-- FILTROS -->
       <div class="filters-bar">
 
         <label class="search-field">
-
-          <span class="filter-label">
-            Buscar reserva
-          </span>
-
+          <span class="filter-label">Buscar reserva</span>
           <span class="search-input-wrapper">
-
-            <span class="search-icon" aria-hidden="true">
-              ⌕
-            </span>
-
+            <span class="search-icon" aria-hidden="true">⌕</span>
             <input
               type="search"
               name="searchTerm"
               [(ngModel)]="searchTerm"
-              placeholder="ID, estudiante o laboratorio..."
-            />
-
+              placeholder="ID, estudiante o laboratorio..." />
           </span>
-
         </label>
 
         <label class="filter-field">
-
-          <span class="filter-label">
-            Filtrar por estado
-          </span>
-
+          <span class="filter-label">Filtrar por estado</span>
           <select
             name="selectedStatus"
             [(ngModel)]="selectedStatus">
-
             <option
               *ngFor="let option of statusOptions"
               [value]="option.value">
-
               {{ option.label }}
-
             </option>
-
           </select>
-
         </label>
 
         <button
@@ -510,297 +153,337 @@
           class="clear-button"
           (click)="clearFilters()"
           [disabled]="!hasActiveFilters">
-
           Limpiar filtros
-
         </button>
-
       </div>
 
-      <div
-        *ngIf="loading"
-        class="table-loading">
-
+      <div *ngIf="loading" class="table-loading">
         <span class="loading-spinner"></span>
         Consultando reservas...
       </div>
 
-      <!-- TABLA CON DESPLAZAMIENTO HORIZONTAL -->
+      <!-- LISTADO -->
       <div
         class="table-scroll"
         *ngIf="filteredBookings.length > 0">
 
         <table>
-
           <thead>
-
             <tr>
-              <th>Reserva</th>
-              <th>Estudiante</th>
-              <th>Laboratorio</th>
-              <th>Estado</th>
-              <th>Flujo asociado</th>
-
-              <th *ngIf="canManageBookings">
-                Acciones
-              </th>
+              <th scope="col">Reserva</th>
+              <th scope="col">Estudiante</th>
+              <th scope="col">Laboratorio</th>
+              <th scope="col">Estado</th>
+              <th scope="col">Flujo asociado</th>
+              <th scope="col" *ngIf="canManageBookings">Acciones</th>
             </tr>
-
           </thead>
 
           <tbody>
-
             <tr
-              *ngFor="
-                let booking of filteredBookings;
-                trackBy: trackBooking
-              ">
+              *ngFor="let booking of filteredBookings; trackBy: trackBooking">
 
               <td>
-
                 <div class="booking-id">
-                  <span class="booking-id-icon">
-                    ▤
-                  </span>
-
-                  <strong>
-                    #{{ booking.id }}
-                  </strong>
+                  <span class="booking-id-icon">▤</span>
+                  <strong>#{{ booking.id }}</strong>
                 </div>
-
               </td>
 
               <td>
-
                 <span class="student-email">
                   {{ booking.userEmail }}
                 </span>
-
               </td>
 
               <td>
-
                 <span class="resource-label">
-                  {{ booking.resourceId }}
+                  {{ getResourceName(booking.resourceId) }}
                 </span>
-
               </td>
 
               <td>
-
                 <span
                   class="status-pill"
                   [ngClass]="getStatusClass(booking.status)">
-
                   <span class="status-dot"></span>
-
                   {{ formatStatus(booking.status) }}
-
                 </span>
-
               </td>
 
               <td>
-
                 <span
                   class="async-process"
                   [ngSwitch]="booking.status">
 
-                  <span *ngSwitchCase="'SOLICITADA'">
-                    EmailConsumer
-                  </span>
-
-                  <span *ngSwitchCase="'APROBADA'">
-                    Email + Prep
-                  </span>
-
-                  <span *ngSwitchCase="'DEVUELTA'">
-                    Email + Voucher
-                  </span>
-
-                  <span *ngSwitchCase="'EN_PREPARACION'">
-                    Preparación
-                  </span>
-
-                  <span *ngSwitchCase="'EN_USO'">
-                    En uso
-                  </span>
-
-                  <span *ngSwitchCase="'CANCELADA'">
-                    Cancelación
-                  </span>
-
-                  <span *ngSwitchDefault>
-                    Estado registrado
-                  </span>
+                  <span *ngSwitchCase="'SOLICITADA'">EmailConsumer</span>
+                  <span *ngSwitchCase="'APROBADA'">Email + Prep</span>
+                  <span *ngSwitchCase="'DEVUELTA'">Email + Voucher</span>
+                  <span *ngSwitchCase="'EN_PREPARACION'">Preparación</span>
+                  <span *ngSwitchCase="'EN_USO'">En uso</span>
+                  <span *ngSwitchCase="'CANCELADA'">Cancelación</span>
+                  <span *ngSwitchDefault>Estado registrado</span>
 
                 </span>
-
               </td>
 
               <td *ngIf="canManageBookings">
-
                 <div class="booking-actions">
 
                   <button
-                    *ngFor="
-                      let nextStatus of
-                        getAvailableStatuses(booking.status)
-                    "
+                    *ngFor="let nextStatus of getAvailableStatuses(booking.status)"
                     type="button"
                     class="action-button"
-                    [class.action-cancel]="
-                      nextStatus === 'CANCELADA'
-                    "
-                    [disabled]="
-                      updatingId !== null ||
-                      booking.id == null
-                    "
-                    (click)="changeStatus(
-                      booking,
-                      nextStatus
-                    )">
+                    [class.action-cancel]="nextStatus === 'CANCELADA'"
+                    [disabled]="updatingId !== null || booking.id == null"
+                    (click)="changeStatus(booking, nextStatus)">
 
-                    {{
-                      updatingId === booking.id
-                        ? 'Actualizando...'
-                        : getActionLabel(nextStatus)
-                    }}
-
+                    {{ updatingId === booking.id
+                      ? 'Actualizando...'
+                      : getActionLabel(nextStatus) }}
                   </button>
 
                   <span
-                    *ngIf="
-                      getAvailableStatuses(booking.status)
-                        .length === 0
-                    "
+                    *ngIf="getAvailableStatuses(booking.status).length === 0"
                     class="no-actions">
-
                     Sin acciones disponibles
-
                   </span>
-
                 </div>
-
               </td>
 
             </tr>
-
           </tbody>
-
         </table>
 
       </div>
 
       <!-- SIN RESERVAS -->
       <div
-        *ngIf="
-          !loading &&
-          !error &&
-          visibleBookings.length === 0
-        "
+        *ngIf="!loading && !error && visibleBookings.length === 0"
         class="empty-state">
 
         <span class="empty-icon">▤</span>
-
         <h3>
-          {{
-            isStudentOnly
-              ? 'Todavía no tienes reservas'
-              : 'No hay reservas registradas'
-          }}
+          {{ isStudentOnly
+            ? 'Todavía no tienes reservas'
+            : 'No hay reservas registradas' }}
         </h3>
-
         <p>
-          {{
-            isStudentOnly
-              ? 'Crea una solicitud para comenzar.'
-              : 'Las reservas aparecerán cuando se registren en CampusLab.'
-          }}
+          {{ isStudentOnly
+            ? 'Crea una solicitud para comenzar.'
+            : 'Las reservas aparecerán cuando se registren en CampusLab.' }}
         </p>
-
       </div>
 
       <!-- FILTROS SIN RESULTADOS -->
       <div
-        *ngIf="
-          !loading &&
-          visibleBookings.length > 0 &&
-          filteredBookings.length === 0
-        "
+        *ngIf="!loading && visibleBookings.length > 0 && filteredBookings.length === 0"
         class="empty-state">
 
         <span class="empty-icon">⌕</span>
-
         <h3>No hay coincidencias</h3>
-
-        <p>
-          Prueba con otro término o cambia
-          el filtro de estado.
-        </p>
+        <p>Prueba con otro término o cambia el filtro de estado.</p>
 
         <button
           type="button"
           class="clear-button"
           (click)="clearFilters()">
-
           Mostrar todas las reservas
-
         </button>
-
       </div>
 
       <p class="table-footnote">
-        El procesamiento indicado corresponde al flujo
-        asociado a cada estado; no confirma por sí solo
-        que se haya entregado un correo o voucher.
+        El flujo asociado a cada estado no confirma por sí solo
+        la entrega de correos o vouchers.
       </p>
 
     </section>
 
-    <!-- ======================================
-         FLUJO TECNICO RABBITMQ
-         ====================================== -->
+    <!-- CREACION DE RESERVAS Y SEGUIMIENTO -->
+    <div class="workspace-grid">
 
+      <section
+        id="crear-reserva"
+        class="form-card"
+        *ngIf="canCreateBooking">
+
+        <div class="card-heading">
+          <div>
+            <span class="section-kicker">NUEVA SOLICITUD</span>
+            <h3>Crear reserva</h3>
+            <p>Completa los datos para registrar una nueva solicitud académica.</p>
+          </div>
+          <span class="card-icon">+</span>
+        </div>
+
+        <form (ngSubmit)="createBooking()">
+
+          <div class="form-fields">
+
+            <label>
+              <span>Correo del estudiante</span>
+              <input
+                type="email"
+                name="userEmail"
+                [(ngModel)]="newBooking.userEmail"
+                [readonly]="isStudentOnly"
+                placeholder="estudiante@duocuc.cl"
+                required />
+
+              <small *ngIf="isStudentOnly">
+                Se utiliza tu cuenta institucional.
+              </small>
+            </label>
+
+            <label>
+              <span>Laboratorio o recurso</span>
+              <select
+                name="resourceId"
+                [(ngModel)]="newBooking.resourceId"
+                [disabled]="catalogLoading || catalogResources.length === 0"
+                required>
+
+                <option value="" disabled>
+                  Selecciona un recurso del Catálogo
+                </option>
+
+                <option
+                  *ngFor="let resource of catalogResources"
+                  [value]="resource.id"
+                  [disabled]="resource.stock < 1">
+                  {{ resource.name }} — {{ resource.type }}
+                  ({{ resource.stock }} disponibles)
+                </option>
+              </select>
+
+              <small *ngIf="catalogLoading">
+                Consultando recursos disponibles...
+              </small>
+
+              <small *ngIf="catalogError">
+                {{ catalogError }}
+              </small>
+
+              <small
+                *ngIf="!catalogLoading && !catalogError && catalogResources.length === 0">
+                No hay recursos activos. Regístralos desde Catálogo.
+              </small>
+
+              <small
+                *ngIf="!catalogLoading && catalogResources.length > 0">
+                El stock se descuenta al aprobar la reserva,
+                no al crear la solicitud.
+              </small>
+
+            </label>
+          </div>
+
+          <div class="form-footer">
+
+            <div class="request-hint">
+              <span aria-hidden="true">◎</span>
+              La nueva reserva se registrará en estado SOLICITADA.
+            </div>
+
+            <button
+              class="primary-button"
+              type="submit"
+              [disabled]="
+                saving ||
+                catalogLoading ||
+                catalogResources.length === 0 ||
+                !newBooking.userEmail.trim() ||
+                !newBooking.resourceId.trim()
+              ">
+              {{ saving ? 'Creando reserva...' : '+ Crear reserva' }}
+            </button>
+          </div>
+
+        </form>
+      </section>
+
+      <!-- RESUMEN POR ESTADO -->
+      <section class="summary-card">
+
+        <div class="card-heading">
+          <div>
+            <span class="section-kicker">SEGUIMIENTO ACADÉMICO</span>
+            <h3>Estado de las solicitudes</h3>
+            <p>Resumen de las etapas de gestión disponibles en CampusLab.</p>
+          </div>
+        </div>
+
+        <div class="status-overview">
+
+          <div class="overview-row">
+            <span class="overview-dot dot-requested"></span>
+            <div>
+              <strong>Solicitadas</strong>
+              <small>Esperando revisión</small>
+            </div>
+            <span class="overview-count">{{ requestedBookings }}</span>
+          </div>
+
+          <div class="overview-row">
+            <span class="overview-dot dot-approved"></span>
+            <div>
+              <strong>Aprobadas</strong>
+              <small>Solicitud autorizada</small>
+            </div>
+            <span class="overview-count">{{ approvedBookings }}</span>
+          </div>
+
+          <div class="overview-row">
+            <span class="overview-dot dot-preparing"></span>
+            <div>
+              <strong>En preparación</strong>
+              <small>Preparación del recurso</small>
+            </div>
+            <span class="overview-count">{{ preparingBookings }}</span>
+          </div>
+
+          <div class="overview-row">
+            <span class="overview-dot dot-in-use"></span>
+            <div>
+              <strong>En uso</strong>
+              <small>Uso registrado</small>
+            </div>
+            <span class="overview-count">{{ inUseBookings }}</span>
+          </div>
+        </div>
+
+        <div class="summary-note">
+          <span aria-hidden="true">◇</span>
+          <p>
+            Los cambios de estado y las operaciones disponibles
+            dependen de tu rol.
+          </p>
+        </div>
+
+      </section>
+
+    </div>
+
+    <!-- INFORMACION TECNICA -->
     <details class="ep3-booking-flow">
 
       <summary class="ep3-booking-header">
-
         <div>
-
-          <span class="ep3-booking-badge">
-            CLOUD NATIVE / EP3
-          </span>
-
+          <span class="ep3-booking-badge">CLOUD NATIVE / EP3</span>
           <h3>Flujo asíncrono de reservas</h3>
-
-          <p>
-            Arquitectura de mensajería entre
-            ms-bookings, RabbitMQ y ms-notify.
-          </p>
-
+          <p>Arquitectura de mensajería entre ms-bookings, RabbitMQ y ms-notify.</p>
         </div>
 
-        <span class="expand-label">
-          Ver arquitectura
-        </span>
-
+        <span class="expand-label">Ver arquitectura</span>
       </summary>
 
       <div class="ep3-booking-content">
-
         <div class="booking-flow-grid">
 
           <article class="booking-flow-card">
-
-            <span class="booking-state requested">
-              SOLICITADA
-            </span>
-
+            <span class="booking-state requested">SOLICITADA</span>
             <h4>Reserva creada</h4>
-
             <p>Evento:</p>
-
             <code>BOOKING_CREATED</code>
 
             <div class="booking-route">
@@ -812,19 +495,12 @@
               <span>→</span>
               <span>EmailConsumer</span>
             </div>
-
           </article>
 
           <article class="booking-flow-card">
-
-            <span class="booking-state approved">
-              APROBADA
-            </span>
-
+            <span class="booking-state approved">APROBADA</span>
             <h4>Reserva aprobada</h4>
-
             <p>Evento:</p>
-
             <code>BOOKING_STATUS_CHANGED</code>
 
             <div class="booking-route">
@@ -840,19 +516,12 @@
               <span>→</span>
               <span>PrepConsumer</span>
             </div>
-
           </article>
 
           <article class="booking-flow-card">
-
-            <span class="booking-state returned">
-              DEVUELTA
-            </span>
-
+            <span class="booking-state returned">DEVUELTA</span>
             <h4>Reserva devuelta</h4>
-
             <p>Evento:</p>
-
             <code>BOOKING_STATUS_CHANGED</code>
 
             <div class="booking-route">
@@ -868,25 +537,19 @@
               <span>→</span>
               <span>VoucherConsumer</span>
             </div>
-
           </article>
 
         </div>
 
         <div class="dlq-info">
-
           <strong>Gestión de errores y DLQ</strong>
-
           <p>
-            Si un consumer rechaza un mensaje con
-            NACK sin requeue, la configuración de
-            RabbitMQ puede enviarlo a una Dead Letter Queue.
+            Si un consumer rechaza un mensaje con NACK sin requeue,
+            la configuración de RabbitMQ puede enviarlo a una
+            Dead Letter Queue.
           </p>
-
         </div>
-
       </div>
-
     </details>
 
   </ng-container>

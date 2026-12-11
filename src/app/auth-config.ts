@@ -12,17 +12,27 @@ import {
 const currentOrigin = window.location.origin;
 
 // ==========================================
-// CONFIGURACION DE AWS
+// ENTORNO LOCAL Y AWS
 // ==========================================
 
-// API Gateway de AWS.
-// Todas las solicitudes del frontend se
-// enviaran a AWS en lugar de localhost.
+// Detectar cuando trabajamos en localhost.
+const IS_LOCAL =
+  window.location.hostname === 'localhost' ||
+  window.location.hostname === '127.0.0.1';
 
+// API local a traves del proxy de Angular.
+const LOCAL_API_URL = '/api/';
+
+// API Gateway de AWS.
+// Mantener para el despliegue final.
+// Reemplazar si AWS entrega una nueva URL.
 const PRODUCTION_API_URL =
   'https://ok83lxm1s3.execute-api.us-east-1.amazonaws.com/api/';
 
-const API_URL = PRODUCTION_API_URL;
+// Seleccionar automaticamente el entorno.
+const API_URL = IS_LOCAL
+  ? LOCAL_API_URL
+  : PRODUCTION_API_URL;
 
 // ==========================================
 // MICROSOFT ENTRA ID / MSAL

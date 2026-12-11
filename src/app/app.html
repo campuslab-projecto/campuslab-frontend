@@ -1,216 +1,72 @@
 
 <main class="layout">
 
-  <!-- ==========================================
-       BARRA SUPERIOR
-       ========================================== -->
-
-  <header class="topbar">
-
-    <div class="topbar-left">
-
-      <button
-        *ngIf="initialized && isLoggedIn()"
-        type="button"
-        class="mobile-menu-toggle"
-        (click)="toggleMobileMenu()"
-        [attr.aria-expanded]="mobileMenuOpen"
-        aria-label="Abrir o cerrar navegación">
-        ☰
-      </button>
-
-      <a
-        class="brand"
-        routerLink="/dashboard"
-        (click)="closeMobileMenu(); closeProfileMenu()">
-
-        <div class="brand-icon">
-          CL
-        </div>
-
-        <div class="brand-text">
-          <h1>CampusLab</h1>
-          <p>Plataforma de gestión académica</p>
-        </div>
-
-      </a>
-
-    </div>
-
-    <div
-      class="topbar-actions"
-      *ngIf="initialized && isLoggedIn()">
-
-      <span class="session-indicator">
-        <span class="session-dot"></span>
-        Sesión activa
-      </span>
-
-      <!-- PERFIL MICROSOFT -->
-      <div class="profile-container">
-
-        <button
-          type="button"
-          class="profile-trigger"
-          (click)="toggleProfileMenu()"
-          [attr.aria-expanded]="profileMenuOpen"
-          aria-label="Abrir perfil de usuario">
-
-          <span class="profile-avatar">
-            {{ userInitials }}
-          </span>
-
-          <span class="profile-trigger-info">
-            <strong>{{ userName }}</strong>
-            <small>{{ primaryRole }}</small>
-          </span>
-
-          <span class="profile-chevron">
-            ⌄
-          </span>
-
-        </button>
-
-        <!-- MENU DE PERFIL -->
-        <div
-          class="profile-dropdown"
-          *ngIf="profileMenuOpen">
-
-          <div class="profile-dropdown-header">
-
-            <span class="profile-avatar profile-avatar-large">
-              {{ userInitials }}
-            </span>
-
-            <div class="profile-identity">
-              <strong>{{ userName }}</strong>
-              <span>{{ userEmail }}</span>
-            </div>
-
-          </div>
-
-          <div class="profile-dropdown-divider"></div>
-
-          <div class="profile-section">
-
-            <span class="profile-section-title">
-              TU ROL EN CAMPUSLAB
-            </span>
-
-            <div class="profile-role">
-
-              <span class="profile-role-icon">◇</span>
-
-              <div>
-                <strong>{{ primaryRole }}</strong>
-                <p>{{ roleDescription }}</p>
-              </div>
-
-            </div>
-
-          </div>
-
-          <div class="profile-section">
-
-            <span class="profile-section-title">
-              ROLES ASIGNADOS
-            </span>
-
-            <div
-              class="profile-role-list"
-              *ngIf="userRoles.length > 0">
-
-              <span
-                class="profile-role-badge"
-                *ngFor="let role of userRoles">
-                {{ role }}
-              </span>
-
-            </div>
-
-            <p
-              class="profile-empty-roles"
-              *ngIf="userRoles.length === 0">
-              No hay roles disponibles.
-            </p>
-
-          </div>
-
-          <div class="profile-dropdown-divider"></div>
-
-          <div class="profile-provider">
-
-            <span class="microsoft-symbol">
-              <span></span>
-              <span></span>
-              <span></span>
-              <span></span>
-            </span>
-
-            <div>
-              <strong>Cuenta Microsoft</strong>
-              <small>Sesión institucional</small>
-            </div>
-
-          </div>
-
-          <button
-            type="button"
-            class="profile-logout"
-            (click)="logout()">
-            ↪ Cerrar sesión
-          </button>
-
-        </div>
-
-      </div>
-
-    </div>
-
-  </header>
-
-  <!-- CERRAR PERFIL AL HACER CLIC FUERA -->
-  <button
-    *ngIf="profileMenuOpen"
-    type="button"
-    class="profile-backdrop"
-    aria-label="Cerrar perfil"
-    (click)="closeProfileMenu()">
-  </button>
-
-  <!-- ==========================================
-       DISTRIBUCION PRINCIPAL
-       ========================================== -->
-
   <div
     class="app-shell"
     [class.shell-guest]="!initialized || !isLoggedIn()">
 
-    <!-- MENU LATERAL -->
+    <!-- FONDO DEL MENU MOVIL -->
+    <button
+      *ngIf="initialized && isLoggedIn() && mobileMenuOpen"
+      type="button"
+      class="mobile-backdrop"
+      aria-label="Cerrar menu de navegacion"
+      (click)="closeMobileMenu()">
+    </button>
+
+    <!-- BARRA LATERAL -->
     <aside
-      class="sidebar"
       *ngIf="initialized && isLoggedIn()"
-      [class.sidebar-open]="mobileMenuOpen">
+      class="sidebar"
+      [class.sidebar-open]="mobileMenuOpen"
+      aria-label="Menu lateral CampusLab">
+
+      <!-- IDENTIDAD -->
+      <div class="sidebar-brand">
+
+        <a
+          routerLink="/dashboard"
+          class="brand"
+          (click)="closeMobileMenu(); closeProfileMenu()">
+
+          <span class="brand-icon" aria-hidden="true">
+            CL
+          </span>
+
+          <span class="brand-text">
+            <strong>CampusLab</strong>
+            <small>Universidad · Sistema de Recursos</small>
+          </span>
+
+        </a>
+
+        <button
+          type="button"
+          class="mobile-close"
+          aria-label="Cerrar menu"
+          (click)="closeMobileMenu()">
+          ✕
+        </button>
+
+      </div>
 
       <div class="sidebar-content">
 
         <div class="sidebar-heading">
-          <span class="sidebar-heading-dot"></span>
           ESPACIO DE TRABAJO
         </div>
 
-        <!-- NAVEGACION -->
-        <nav class="nav" aria-label="Navegación principal">
+        <nav class="nav" aria-label="Navegacion principal">
 
-          <!-- DASHBOARD -->
           <a
             routerLink="/dashboard"
             routerLinkActive="active"
             [routerLinkActiveOptions]="{ exact: true }"
             (click)="closeMobileMenu(); closeProfileMenu()">
 
-            <span class="nav-icon">▦</span>
+            <span class="nav-icon" aria-hidden="true">▦</span>
             <span>Dashboard</span>
+
           </a>
 
           <!-- ESTUDIANTE -->
@@ -223,92 +79,118 @@
             routerLinkActive="active"
             (click)="closeMobileMenu(); closeProfileMenu()">
 
-            <span class="nav-icon">▤</span>
+            <span class="nav-icon" aria-hidden="true">▤</span>
             <span>Mis reservas</span>
+
           </a>
 
-          <!-- TECNICO Y ADMIN -->
+          <!-- TECNICO / ADMIN -->
           <a
             *ngIf="hasAnyRole(['TECNICO', 'ADMIN'])"
             routerLink="/bookings"
             routerLinkActive="active"
             (click)="closeMobileMenu(); closeProfileMenu()">
 
-            <span class="nav-icon">▤</span>
+            <span class="nav-icon" aria-hidden="true">▤</span>
             <span>Gestión de reservas</span>
+
           </a>
 
-          <!-- DIVISOR -->
-          <div
-            class="sidebar-divider"
-            *ngIf="hasAnyRole(['ADMIN', 'AUDITOR'])">
-          </div>
-
-          <!-- INFRAESTRUCTURA -->
-          <div
-            class="sidebar-heading"
-            *ngIf="hasRole('ADMIN')">
-            INFRAESTRUCTURA
-          </div>
-
-          <!-- RABBITMQ -->
+          <!-- RUTA EXISTENTE EN TU HTML ORIGINAL -->
           <a
-            *ngIf="hasRole('ADMIN')"
-            routerLink="/rabbit-admin"
+            routerLink="/catalog"
             routerLinkActive="active"
             (click)="closeMobileMenu(); closeProfileMenu()">
 
-            <span class="nav-icon">◎</span>
-            <span>RabbitMQ</span>
+            <span class="nav-icon" aria-hidden="true">▧</span>
+            <span>Catálogo de recursos</span>
+
           </a>
 
-          <!-- KAFKA -->
-          <a
-            *ngIf="hasRole('ADMIN')"
-            routerLink="/kafka-admin"
-            routerLinkActive="active"
-            (click)="closeMobileMenu(); closeProfileMenu()">
+          <ng-container *ngIf="hasAnyRole(['ADMIN', 'AUDITOR'])">
 
-            <span class="nav-icon">◈</span>
-            <span>Kafka</span>
-          </a>
+            <div class="sidebar-divider"></div>
 
-          <!-- ==========================================
-               REPORTERIA KAFKA - NUEVO
-               ========================================== -->
+            <div class="sidebar-heading">
+              ADMINISTRACIÓN
+            </div>
+
+          </ng-container>
+
           <a
             *ngIf="hasRole('ADMIN')"
             routerLink="/reports"
             routerLinkActive="active"
             (click)="closeMobileMenu(); closeProfileMenu()">
 
-            <span class="nav-icon">▥</span>
-            <span>Reportería Kafka</span>
+            <span class="nav-icon" aria-hidden="true">▥</span>
+            <span>Reportes y KPIs</span>
+
           </a>
 
-          <!-- AUDITORIA -->
           <a
             *ngIf="hasAnyRole(['AUDITOR', 'ADMIN'])"
             routerLink="/audit"
             routerLinkActive="active"
             (click)="closeMobileMenu(); closeProfileMenu()">
 
-            <span class="nav-icon">◷</span>
+            <span class="nav-icon" aria-hidden="true">◷</span>
             <span>Auditoría</span>
+
           </a>
+
+          <ng-container *ngIf="hasRole('ADMIN')">
+
+            <div class="sidebar-divider"></div>
+
+            <div class="sidebar-heading">
+              INFRAESTRUCTURA
+            </div>
+
+            <a
+              routerLink="/rabbit-admin"
+              routerLinkActive="active"
+              (click)="closeMobileMenu(); closeProfileMenu()">
+
+              <span class="nav-icon" aria-hidden="true">◎</span>
+              <span>RabbitMQ Admin</span>
+
+            </a>
+
+            <a
+              routerLink="/kafka-admin"
+              routerLinkActive="active"
+              (click)="closeMobileMenu(); closeProfileMenu()">
+
+              <span class="nav-icon" aria-hidden="true">◈</span>
+              <span>Kafka Admin</span>
+
+            </a>
+
+            <a
+              routerLink="/notifications"
+              routerLinkActive="active"
+              (click)="closeMobileMenu(); closeProfileMenu()">
+
+              <span class="nav-icon" aria-hidden="true">♧</span>
+              <span>Notificaciones</span>
+
+            </a>
+
+          </ng-container>
 
         </nav>
 
       </div>
 
-      <!-- TARJETA INFERIOR -->
+      <!-- USUARIO EN PIE DEL MENU -->
       <div class="sidebar-footer">
 
         <div class="sidebar-account">
 
-          <div class="sidebar-account-avatar">
+          <span class="sidebar-account-avatar">
             {{ userInitials }}
-          </div>
+          </span>
 
           <div class="sidebar-account-info">
             <strong>{{ userName }}</strong>
@@ -319,20 +201,223 @@
 
         <div class="sidebar-status">
           <span class="sidebar-status-dot"></span>
-          Autenticado con Microsoft
+          Sesión Microsoft activa
         </div>
+
+        <button
+          type="button"
+          class="sidebar-logout"
+          (click)="logout()">
+
+          <span aria-hidden="true">↪</span>
+          Cerrar sesión
+
+        </button>
 
       </div>
 
     </aside>
 
-    <!-- CONTENIDO CENTRAL -->
-    <section class="content">
+    <!-- AREA PRINCIPAL -->
+    <div class="workspace">
 
-      <router-outlet></router-outlet>
+      <!-- ENCABEZADO -->
+      <header class="topbar">
 
-    </section>
+        <div class="topbar-left">
+
+          <button
+            *ngIf="initialized && isLoggedIn()"
+            type="button"
+            class="mobile-menu-toggle"
+            (click)="toggleMobileMenu()"
+            [attr.aria-expanded]="mobileMenuOpen"
+            aria-label="Abrir o cerrar navegacion">
+            ☰
+          </button>
+
+          <!-- IDENTIDAD PARA INVITADOS -->
+          <a
+            *ngIf="!initialized || !isLoggedIn()"
+            routerLink="/dashboard"
+            class="guest-brand">
+
+            <span class="guest-brand-icon">CL</span>
+
+            <span>
+              <strong>CampusLab</strong>
+              <small>Plataforma de gestión académica</small>
+            </span>
+
+          </a>
+
+          <!-- CONTEXTO GENERAL -->
+          <div
+            *ngIf="initialized && isLoggedIn()"
+            class="topbar-context">
+
+            <span class="topbar-eyebrow">
+              PLATAFORMA UNIVERSITARIA
+            </span>
+
+            <strong>CampusLab</strong>
+
+          </div>
+
+        </div>
+
+        <div
+          class="topbar-actions"
+          *ngIf="initialized && isLoggedIn()">
+
+          <span class="session-indicator">
+            <span class="session-dot"></span>
+            Sesión activa
+          </span>
+
+          <!-- PERFIL -->
+          <div class="profile-container">
+
+            <button
+              type="button"
+              class="profile-trigger"
+              (click)="toggleProfileMenu()"
+              [attr.aria-expanded]="profileMenuOpen"
+              aria-label="Abrir perfil de usuario">
+
+              <span class="profile-avatar">
+                {{ userInitials }}
+              </span>
+
+              <span class="profile-trigger-info">
+                <strong>{{ userName }}</strong>
+                <small>{{ primaryRole }}</small>
+              </span>
+
+              <span class="profile-chevron" aria-hidden="true">
+                ⌄
+              </span>
+
+            </button>
+
+            <!-- DESPLEGABLE DE PERFIL -->
+            <div
+              *ngIf="profileMenuOpen"
+              class="profile-dropdown">
+
+              <div class="profile-dropdown-header">
+
+                <span class="profile-avatar profile-avatar-large">
+                  {{ userInitials }}
+                </span>
+
+                <div class="profile-identity">
+                  <strong>{{ userName }}</strong>
+                  <span>{{ userEmail }}</span>
+                </div>
+
+              </div>
+
+              <div class="profile-dropdown-divider"></div>
+
+              <div class="profile-section">
+
+                <span class="profile-section-title">
+                  TU ROL EN CAMPUSLAB
+                </span>
+
+                <div class="profile-role">
+
+                  <span class="profile-role-icon" aria-hidden="true">
+                    ◇
+                  </span>
+
+                  <div>
+                    <strong>{{ primaryRole }}</strong>
+                    <p>{{ roleDescription }}</p>
+                  </div>
+
+                </div>
+
+              </div>
+
+              <div class="profile-section">
+
+                <span class="profile-section-title">
+                  ROLES ASIGNADOS
+                </span>
+
+                <div
+                  *ngIf="userRoles.length > 0"
+                  class="profile-role-list">
+
+                  <span
+                    *ngFor="let role of userRoles"
+                    class="profile-role-badge">
+                    {{ role }}
+                  </span>
+
+                </div>
+
+                <p
+                  *ngIf="userRoles.length === 0"
+                  class="profile-empty-roles">
+                  No hay roles disponibles.
+                </p>
+
+              </div>
+
+              <div class="profile-dropdown-divider"></div>
+
+              <div class="profile-provider">
+
+                <span class="microsoft-symbol" aria-hidden="true">
+                  <span></span>
+                  <span></span>
+                  <span></span>
+                  <span></span>
+                </span>
+
+                <div>
+                  <strong>Cuenta Microsoft</strong>
+                  <small>Sesión institucional</small>
+                </div>
+
+              </div>
+
+              <button
+                type="button"
+                class="profile-logout"
+                (click)="logout()">
+
+                ↪ Cerrar sesión
+
+              </button>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </header>
+
+      <!-- CONTENIDO DE LAS RUTAS -->
+      <section class="content">
+        <router-outlet></router-outlet>
+      </section>
+
+    </div>
 
   </div>
+
+  <!-- CERRAR PERFIL AL HACER CLIC FUERA -->
+  <button
+    *ngIf="profileMenuOpen"
+    type="button"
+    class="profile-backdrop"
+    aria-label="Cerrar perfil"
+    (click)="closeProfileMenu()">
+  </button>
 
 </main>

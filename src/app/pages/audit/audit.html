@@ -1,159 +1,184 @@
 
 <section class="audit-page">
 
-  <!-- ======================================
+  <!-- ==========================================
        ENCABEZADO
-       ====================================== -->
+       ========================================== -->
 
   <header class="page-header">
 
-    <div>
+    <div class="page-heading">
 
-      <span class="eyebrow">
-        CAMPUSLAB / SEGURIDAD
-      </span>
+      <div class="breadcrumb">
+        CampusLab <span>/</span> Auditoría
+      </div>
 
-      <h2>Auditoría del sistema</h2>
+      <h1>Auditoría del sistema</h1>
 
       <p>
-        Consulta la trazabilidad de los eventos
-        y operaciones de reservas académicas.
+        Consulta la trazabilidad de eventos y operaciones
+        registradas por los servicios de CampusLab.
       </p>
 
     </div>
 
     <span class="read-only-badge">
-      <span class="read-only-dot"></span>
+      <span class="read-only-dot" aria-hidden="true"></span>
       Solo lectura
     </span>
 
   </header>
 
-  <!-- ======================================
-       INFORMACION
-       ====================================== -->
+  <!-- ==========================================
+       INFORMACION GENERAL
+       ========================================== -->
 
-  <div class="information">
+  <section class="information">
 
-    <div class="information-icon">
+    <span class="information-icon" aria-hidden="true">
       ◈
-    </div>
+    </span>
 
-    <div>
+    <div class="information-content">
 
       <strong>Registro de eventos Cloud Native</strong>
 
       <p>
-        Este módulo consulta los eventos de reservas
-        registrados en el microservicio de Auditoría,
-        dentro de la arquitectura de mensajería Kafka.
+        Esta pantalla consulta los eventos de reservas
+        registrados por el microservicio de Auditoría.
+        Las notificaciones SSE permiten actualizar
+        el historial cuando llegan nuevos eventos.
       </p>
 
     </div>
 
-  </div>
+    <span
+      class="connection-badge"
+      [class.connected]="sseConnected">
 
-  <!-- ======================================
-       ESTADISTICAS
-       ====================================== -->
+      <span class="connection-dot" aria-hidden="true"></span>
+
+      {{
+        sseConnected
+          ? 'SSE con eventos recibidos'
+          : 'SSE sin eventos recientes'
+      }}
+
+    </span>
+
+  </section>
+
+  <!-- ==========================================
+       INDICADORES
+       ========================================== -->
 
   <div class="stats-grid">
 
     <article class="stat-card">
 
-      <span class="stat-icon stat-blue">
-        ▤
-      </span>
-
-      <span class="stat-label">
-        Eventos registrados
-      </span>
+      <div class="stat-top">
+        <span class="stat-label">
+          Eventos registrados
+        </span>
+        <span class="stat-icon stat-blue" aria-hidden="true">
+          ▤
+        </span>
+      </div>
 
       <strong class="stat-value">
-        {{ eventsLoaded ? totalEvents : '—' }}
+        {{ eventsLoaded ? (totalEvents | number) : '—' }}
       </strong>
 
-      <p>Total de eventos recibidos</p>
+      <span class="stat-description">
+        Total de eventos recibidos
+      </span>
 
     </article>
 
     <article class="stat-card">
 
-      <span class="stat-icon stat-green">
-        +
-      </span>
-
-      <span class="stat-label">
-        Reservas creadas
-      </span>
+      <div class="stat-top">
+        <span class="stat-label">
+          Reservas creadas
+        </span>
+        <span class="stat-icon stat-green" aria-hidden="true">
+          ＋
+        </span>
+      </div>
 
       <strong class="stat-value">
-        {{ eventsLoaded ? createdEvents : '—' }}
+        {{ eventsLoaded ? (createdEvents | number) : '—' }}
       </strong>
 
-      <p>Eventos BOOKING_CREATED</p>
+      <span class="stat-description">
+        Eventos BOOKING_CREATED
+      </span>
 
     </article>
 
     <article class="stat-card">
 
-      <span class="stat-icon stat-purple">
-        ◷
-      </span>
-
-      <span class="stat-label">
-        Cambios de estado
-      </span>
+      <div class="stat-top">
+        <span class="stat-label">
+          Cambios de estado
+        </span>
+        <span class="stat-icon stat-purple" aria-hidden="true">
+          ◷
+        </span>
+      </div>
 
       <strong class="stat-value">
-        {{ eventsLoaded ? statusChangedEvents : '—' }}
+        {{ eventsLoaded ? (statusChangedEvents | number) : '—' }}
       </strong>
 
-      <p>Eventos BOOKING_STATUS_CHANGED</p>
+      <span class="stat-description">
+        Eventos BOOKING_STATUS_CHANGED
+      </span>
 
     </article>
 
     <article class="stat-card">
 
-      <span class="stat-icon stat-orange">
-        ◈
-      </span>
-
-      <span class="stat-label">
-        Otros eventos
-      </span>
+      <div class="stat-top">
+        <span class="stat-label">
+          Otros eventos
+        </span>
+        <span class="stat-icon stat-orange" aria-hidden="true">
+          ◈
+        </span>
+      </div>
 
       <strong class="stat-value">
-        {{ eventsLoaded ? otherEvents : '—' }}
+        {{ eventsLoaded ? (otherEvents | number) : '—' }}
       </strong>
 
-      <p>Otros tipos registrados</p>
+      <span class="stat-description">
+        Otros tipos de evento registrados
+      </span>
 
     </article>
 
   </div>
 
-  <!-- ======================================
-       PANEL DE EVENTOS
-       ====================================== -->
+  <!-- ==========================================
+       HISTORIAL PRINCIPAL
+       ========================================== -->
 
   <section class="audit-panel">
 
     <div class="panel-header">
 
       <div>
-
         <span class="section-kicker">
           TRAZABILIDAD
         </span>
 
-        <h3>Historial de eventos</h3>
+        <h2>Historial de eventos</h2>
 
         <p>
-          Busca y consulta los eventos registrados
+          Busca, filtra e inspecciona los eventos registrados
           por el sistema de reservas.
         </p>
-
       </div>
 
       <button
@@ -174,7 +199,10 @@
 
     </div>
 
-    <!-- FILTROS -->
+    <!-- ======================================
+         FILTROS
+         ====================================== -->
+
     <div class="filters">
 
       <label class="search-field">
@@ -187,8 +215,7 @@
           type="search"
           name="searchTerm"
           [(ngModel)]="searchTerm"
-          placeholder="ID, tipo, reserva o estado..."
-        />
+          placeholder="ID, tipo, reserva o estado...">
 
       </label>
 
@@ -209,9 +236,7 @@
           <option
             *ngFor="let type of eventTypes"
             [value]="type">
-
             {{ formatEventType(type) }}
-
           </option>
 
         </select>
@@ -235,9 +260,7 @@
           <option
             *ngFor="let status of eventStatuses"
             [value]="status">
-
             {{ formatStatus(status) }}
-
           </option>
 
         </select>
@@ -255,21 +278,31 @@
 
     </div>
 
-    <!-- RESULTADOS -->
+    <!-- ======================================
+         RESULTADOS Y ACTUALIZACION
+         ====================================== -->
+
     <div class="results-line">
 
       <span>
-        {{ filteredEvents.length }} evento(s) visibles
+        <strong>{{ filteredEvents.length }}</strong>
+        evento(s) visibles
+        <span *ngIf="eventsLoaded">
+          de {{ totalEvents }}
+        </span>
       </span>
 
       <span *ngIf="lastUpdated">
-        Consulta:
-        {{ lastUpdated | date:'dd/MM/yyyy HH:mm' }}
+        Última consulta:
+        {{ lastUpdated | date:'dd/MM/yyyy HH:mm:ss' }}
       </span>
 
     </div>
 
-    <!-- CARGANDO -->
+    <!-- ======================================
+         ESTADO DE CARGA
+         ====================================== -->
+
     <div
       *ngIf="loading"
       class="loading-state"
@@ -277,36 +310,53 @@
 
       <span class="loading-spinner"></span>
 
-      Cargando eventos de auditoría...
+      <span>
+        Cargando eventos de auditoría...
+      </span>
 
     </div>
 
-    <!-- ERROR -->
+    <!-- ======================================
+         ERRORES
+         ====================================== -->
+
     <div
       *ngIf="errorMessage"
       class="error-state"
       role="alert">
 
-      {{ errorMessage }}
+      <span class="error-symbol" aria-hidden="true">
+        !
+      </span>
+
+      <div>
+        <strong>No se pudo consultar Auditoría</strong>
+        <p>{{ errorMessage }}</p>
+      </div>
 
     </div>
 
-    <!-- TABLA -->
+    <!-- ======================================
+         TABLA DE EVENTOS
+         ====================================== -->
+
     <div
       class="table-container"
       *ngIf="!loading && !errorMessage">
 
-      <table *ngIf="filteredEvents.length > 0">
+      <table
+        class="audit-table"
+        *ngIf="filteredEvents.length > 0">
 
         <thead>
 
           <tr>
-            <th>Fecha del evento</th>
-            <th>Evento</th>
-            <th>Reserva</th>
-            <th>Estado</th>
-            <th>Recepción</th>
-            <th>Detalle</th>
+            <th scope="col">FECHA DEL EVENTO</th>
+            <th scope="col">EVENTO</th>
+            <th scope="col">RESERVA</th>
+            <th scope="col">ESTADO</th>
+            <th scope="col">RECEPCIÓN</th>
+            <th scope="col">ACCIÓN</th>
           </tr>
 
         </thead>
@@ -320,13 +370,18 @@
             "
             [class.selected-row]="selectedEvent === event">
 
+            <!-- FECHA -->
+
             <td>
               <span class="date-value">
                 {{ event.timestamp | date:'dd/MM/yyyy HH:mm:ss' }}
               </span>
             </td>
 
+            <!-- TIPO DE EVENTO -->
+
             <td>
+
               <span
                 class="event-pill"
                 [ngClass]="getEventTypeClass(event.eventType)">
@@ -334,7 +389,10 @@
                 {{ formatEventType(event.eventType) }}
 
               </span>
+
             </td>
+
+            <!-- RESERVA -->
 
             <td>
               <strong class="booking-id">
@@ -342,17 +400,26 @@
               </strong>
             </td>
 
+            <!-- ESTADO -->
+
             <td>
+
               <span
                 class="status-pill"
                 [ngClass]="getStatusClass(event.status)">
 
-                <span class="status-dot"></span>
+                <span
+                  class="status-dot"
+                  aria-hidden="true">
+                </span>
 
                 {{ formatStatus(event.status) }}
 
               </span>
+
             </td>
+
+            <!-- RECEPCION -->
 
             <td>
               <span class="date-value">
@@ -360,19 +427,24 @@
               </span>
             </td>
 
+            <!-- DETALLE -->
+
             <td>
+
               <button
                 type="button"
                 class="details-button"
-                (click)="selectEvent(event)">
+                (click)="selectEvent(event)"
+                [attr.aria-expanded]="selectedEvent === event">
 
                 {{
                   selectedEvent === event
-                    ? 'Cerrar'
+                    ? 'Cerrar detalle'
                     : 'Ver detalle'
                 }}
 
               </button>
+
             </td>
 
           </tr>
@@ -381,11 +453,17 @@
 
       </table>
 
+      <!-- ====================================
+           SIN RESULTADOS
+           ==================================== -->
+
       <div
         *ngIf="filteredEvents.length === 0"
         class="empty-state">
 
-        <span class="empty-icon">⌕</span>
+        <span class="empty-icon" aria-hidden="true">
+          ▤
+        </span>
 
         <h3>No se encontraron eventos</h3>
 
@@ -410,11 +488,27 @@
 
     </div>
 
+    <!-- ======================================
+         PIE DEL PANEL
+         ====================================== -->
+
+    <div class="panel-footer">
+
+      <span>
+        Datos consultados desde el servicio de Auditoría
+      </span>
+
+      <span>
+        Sincronización de respaldo cada 60 segundos
+      </span>
+
+    </div>
+
   </section>
 
-  <!-- ======================================
-       DETALLE TECNICO DEL EVENTO
-       ====================================== -->
+  <!-- ==========================================
+       DETALLE DEL EVENTO
+       ========================================== -->
 
   <section
     class="event-details"
@@ -428,10 +522,11 @@
           INSPECCIÓN / SOLO LECTURA
         </span>
 
-        <h3>Detalle del evento</h3>
+        <h2>Detalle del evento</h2>
 
         <p>
-          Información registrada por el servicio de Auditoría.
+          Información registrada por el servicio
+          de Auditoría.
         </p>
 
       </div>
@@ -441,7 +536,6 @@
         class="close-details"
         aria-label="Cerrar detalle"
         (click)="closeEventDetails()">
-
         ✕
       </button>
 
@@ -486,8 +580,9 @@
     </div>
 
     <p class="details-footnote">
-      Vista de consulta. No permite editar ni eliminar
-      los registros almacenados.
+      Esta es una vista de consulta.
+      No permite editar ni eliminar los
+      eventos almacenados.
     </p>
 
   </section>

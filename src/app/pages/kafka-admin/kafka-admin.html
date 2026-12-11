@@ -6,7 +6,6 @@
        ========================================== -->
 
   <header class="kafka-header">
-
     <div>
       <span class="eyebrow">
         CAMPUSLAB / INFRAESTRUCTURA
@@ -24,16 +23,13 @@
       <span class="admin-dot"></span>
       Administrador
     </span>
-
   </header>
 
   <!-- ==========================================
-       VERIFICACION DE PERMISOS
+       PERMISOS
        ========================================== -->
 
-  <div
-    class="state-card"
-    *ngIf="checkingRole">
+  <div class="state-card" *ngIf="checkingRole">
     Verificando permisos de administrador...
   </div>
 
@@ -45,14 +41,12 @@
 
   <ng-container *ngIf="!checkingRole && isAdmin">
 
-    <!-- ==========================================
-         CONSOLA TECNICA
-         ========================================== -->
+    <!-- ========================================
+         CONSOLA KAFKA
+         ======================================== -->
 
     <section class="technical-console">
-
       <div class="console-heading">
-
         <div>
           <span class="console-eyebrow">
             CLOUD NATIVE / EVENT STREAMING
@@ -66,43 +60,31 @@
           </p>
         </div>
 
-        <div
-          class="console-icon"
-          aria-hidden="true">
+        <div class="console-icon" aria-hidden="true">
           ◎
         </div>
-
       </div>
 
       <div class="console-grid">
 
         <div class="console-metric">
           <span>Tópicos consultados</span>
-
           <strong>
             {{ topicsLoaded ? topics.length : '—' }}
           </strong>
-
           <small>Listado recibido del clúster</small>
         </div>
 
         <div class="console-metric">
           <span>Grupos registrados</span>
-
           <strong>
-            {{
-              groupsLoaded
-                ? consumerGroups.length
-                : '—'
-            }}
+            {{ groupsLoaded ? consumerGroups.length : '—' }}
           </strong>
-
           <small>Grupos de consumidores Kafka</small>
         </div>
 
         <div class="console-metric">
           <span>Tópicos DLT</span>
-
           <strong>
             {{
               dltLoaded && dltOffsets
@@ -110,22 +92,28 @@
                 : '—'
             }}
           </strong>
-
           <small>Monitoreo de errores</small>
         </div>
 
       </div>
 
       <p class="console-note">
-        Los datos se actualizan al ejecutar las consultas.
-        No representan monitoreo continuo.
+        Los tópicos, grupos y DLT se actualizan
+        mediante consultas manuales.
+        Consumer LAG permite actualización
+        automática cada 10 segundos.
       </p>
-
     </section>
 
-    <!-- ==========================================
-         ESTADISTICAS DE TOPICOS
-         ========================================== -->
+    <!-- ========================================
+         STREAMING KAFKA EN TIEMPO REAL
+         ======================================== -->
+
+    <app-kafka-live-stream></app-kafka-live-stream>
+
+    <!-- ========================================
+         ESTADISTICAS GENERALES
+         ======================================== -->
 
     <div class="stats-grid">
 
@@ -179,14 +167,13 @@
 
     </div>
 
-    <!-- ==========================================
+    <!-- ========================================
          EXPLORADOR DE TOPICOS
-         ========================================== -->
+         ======================================== -->
 
     <section class="dashboard-panel">
 
       <div class="panel-heading">
-
         <div>
           <span class="panel-kicker">
             EXPLORADOR DE RECURSOS
@@ -205,28 +192,22 @@
           class="primary-btn"
           (click)="loadTopics()"
           [disabled]="loading">
-
           {{
             loading
               ? 'Consultando...'
               : '↻ Actualizar tópicos'
           }}
-
         </button>
-
       </div>
 
-      <div
-        *ngIf="error"
-        class="message-error">
+      <div class="message-error" *ngIf="error" role="alert">
         {{ error }}
       </div>
 
-      <div class="search-box">
+      <!-- BUSCADOR -->
 
-        <span
-          class="search-symbol"
-          aria-hidden="true">
+      <div class="search-box">
+        <span class="search-symbol" aria-hidden="true">
           ⌕
         </span>
 
@@ -237,11 +218,11 @@
           [value]="searchTerm"
           (input)="updateSearch($any($event.target).value)"
         />
-
       </div>
 
-      <div class="filter-row">
+      <!-- FILTROS -->
 
+      <div class="filter-row">
         <div class="filter-buttons">
 
           <button
@@ -267,13 +248,12 @@
 
         </div>
 
-        <span
-          class="results-count"
-          *ngIf="topicsLoaded">
+        <span class="results-count" *ngIf="topicsLoaded">
           {{ filteredTopics.length }} resultados
         </span>
-
       </div>
+
+      <!-- ESTADO INICIAL -->
 
       <div
         class="empty-state"
@@ -289,18 +269,16 @@
           Presiona Actualizar tópicos
           para consultar la información.
         </p>
-
       </div>
 
-      <div
-        class="empty-state"
-        *ngIf="loading">
+      <!-- CARGANDO -->
 
+      <div class="empty-state" *ngIf="loading">
         <span class="loading-spinner"></span>
-
         <p>Consultando tópicos Kafka...</p>
-
       </div>
+
+      <!-- SIN RESULTADOS -->
 
       <div
         class="empty-state"
@@ -317,8 +295,9 @@
         <p>
           Prueba otra búsqueda o cambia el filtro.
         </p>
-
       </div>
+
+      <!-- LISTADO -->
 
       <div
         class="topic-list"
@@ -339,7 +318,6 @@
           </div>
 
           <div class="topic-info">
-
             <strong>{{ topic }}</strong>
 
             <span>
@@ -349,15 +327,12 @@
                   : 'Tópico de eventos'
               }}
             </span>
-
           </div>
 
           <span
             class="topic-type"
             [class.topic-type-dlt]="isDlt(topic)">
-
             {{ isDlt(topic) ? 'DLT' : 'NORMAL' }}
-
           </span>
 
           <button
@@ -365,9 +340,7 @@
             class="detail-btn"
             (click)="loadTopicDetails(topic)"
             [disabled]="loadingDetails">
-
             Ver detalle →
-
           </button>
 
           <button
@@ -376,27 +349,23 @@
             *ngIf="isDemoTopic(topic)"
             (click)="selectManagedTopic(topic)"
             [disabled]="managementBusy">
-
             Administrar
-
           </button>
 
         </article>
-
       </div>
 
     </section>
 
-    <!-- ==========================================
-         DETALLE DEL TOPICO
-         ========================================== -->
+    <!-- ========================================
+         DETALLE TECNICO DEL TOPICO
+         ======================================== -->
 
     <section
       class="dashboard-panel detail-panel"
       *ngIf="selectedTopic">
 
       <div class="panel-heading">
-
         <div>
           <span class="panel-kicker">
             INFORMACIÓN TÉCNICA
@@ -413,25 +382,19 @@
           type="button"
           class="close-detail"
           (click)="closeTopicDetails()">
-
           Cerrar detalle
-
         </button>
-
       </div>
 
-      <div
-        class="detail-loading"
-        *ngIf="loadingDetails">
-
+      <div class="detail-loading" *ngIf="loadingDetails">
         <span class="loading-spinner"></span>
         Consultando información del tópico...
-
       </div>
 
       <div
         class="message-error"
-        *ngIf="detailsError">
+        *ngIf="detailsError"
+        role="alert">
         {{ detailsError }}
       </div>
 
@@ -448,37 +411,26 @@
             <span>Tipo de tópico</span>
 
             <strong>
-              {{
-                isDlt(details.name)
-                  ? 'DLT'
-                  : 'Normal'
-              }}
+              {{ isDlt(details.name) ? 'DLT' : 'Normal' }}
             </strong>
           </div>
 
           <div class="detail-stat">
             <span>Particiones descritas</span>
-
-            <strong>
-              {{ details.partitions.length }}
-            </strong>
+            <strong>{{ details.partitions.length }}</strong>
           </div>
 
         </div>
 
         <div class="table-heading">
-
           <h4>Información de particiones</h4>
 
           <p>
-            Líderes, réplicas e ISR
-            de cada partición.
+            Líderes, réplicas e ISR de cada partición.
           </p>
-
         </div>
 
         <div class="table-wrapper">
-
           <table class="partition-table">
 
             <thead>
@@ -491,14 +443,10 @@
             </thead>
 
             <tbody>
-
-              <tr
-                *ngFor="let partition of details.partitions">
+              <tr *ngFor="let partition of details.partitions">
 
                 <td>
-                  <strong>
-                    #{{ partition.partition }}
-                  </strong>
+                  <strong>#{{ partition.partition }}</strong>
                 </td>
 
                 <td>
@@ -508,36 +456,22 @@
                 </td>
 
                 <td>
-                  {{
-                    partition.replicas.join(', ') || '—'
-                  }}
+                  {{ partition.replicas.join(', ') || '—' }}
                 </td>
 
                 <td>
-                  {{
-                    partition.isr.join(', ') || '—'
-                  }}
+                  {{ partition.isr.join(', ') || '—' }}
                 </td>
-
               </tr>
 
-              <tr
-                *ngIf="details.partitions.length === 0">
-
-                <td
-                  colspan="4"
-                  class="no-partitions">
-
+              <tr *ngIf="details.partitions.length === 0">
+                <td colspan="4" class="no-partitions">
                   No se encontraron particiones.
-
                 </td>
-
               </tr>
-
             </tbody>
 
           </table>
-
         </div>
 
         <p class="technical-note">
@@ -546,17 +480,15 @@
         </p>
 
       </ng-container>
-
     </section>
 
-    <!-- ==========================================
+    <!-- ========================================
          GESTION DE TOPICOS
-         ========================================== -->
+         ======================================== -->
 
     <section class="dashboard-panel">
 
       <div class="panel-heading">
-
         <div>
           <span class="panel-kicker">
             ADMINISTRACIÓN / EP5
@@ -569,19 +501,18 @@
             y elimina tópicos de demostración.
           </p>
         </div>
-
       </div>
 
       <p class="technical-note">
         Por seguridad, solo se pueden modificar
         tópicos con el prefijo campuslab.demo.
-        Las operaciones se realizan mediante el BFF.
+        Las operaciones requieren endpoints
+        disponibles en el backend.
       </p>
 
-      <!-- OPCIONES -->
+      <!-- MODOS -->
 
       <div class="filter-row">
-
         <div class="filter-buttons">
 
           <button
@@ -617,7 +548,6 @@
           </button>
 
         </div>
-
       </div>
 
       <div class="producer-form">
@@ -625,7 +555,6 @@
         <!-- NOMBRE DEL TOPICO -->
 
         <div class="producer-field">
-
           <label for="managementTopicName">
             Nombre del tópico
           </label>
@@ -642,115 +571,87 @@
           <small>
             Debe comenzar con campuslab.demo.
           </small>
-
         </div>
 
-        <!-- ======================================
-             CONFIRMACION DETALLADA
-             ====================================== -->
+        <!-- RESULTADO -->
 
         <div
           *ngIf="managementResult as result"
           role="status"
           aria-live="polite"
           style="
-            padding: 22px;
-            margin: 16px 0;
-            border: 1px solid #cbd5e1;
-            border-radius: 14px;
-            background: #f8fafc;
-            color: #0f172a;
+            padding:22px;
+            margin:16px 0;
+            border:1px solid #cbd5e1;
+            border-radius:14px;
+            background:#f8fafc;
+            color:#0f172a;
           ">
 
           <div
             style="
-              display: flex;
-              align-items: center;
-              gap: 12px;
+              display:flex;
+              align-items:center;
+              gap:12px;
             ">
 
             <span
               style="
-                font-size: 26px;
-                font-weight: bold;
+                font-size:26px;
+                font-weight:bold;
               ">
-
               {{ result.verified ? '✓' : 'ⓘ' }}
-
             </span>
 
             <div>
-
-              <h3
-                style="
-                  margin: 0;
-                  color: #0f172a;
-                ">
-
+              <h3 style="margin:0;color:#0f172a;">
                 {{ result.title }}
-
               </h3>
 
-              <p
-                style="
-                  margin: 5px 0 0;
-                  font-size: 13px;
-                ">
-
+              <p style="margin:5px 0 0;font-size:13px;">
                 {{
                   result.verified
                     ? 'Resultado comprobado mediante una nueva consulta.'
                     : 'La solicitud fue aceptada, pero falta comprobar el estado final.'
                 }}
-
               </p>
-
             </div>
-
           </div>
 
           <hr
             style="
-              border: 0;
-              border-top: 1px solid #cbd5e1;
-              margin: 16px 0;
+              border:0;
+              border-top:1px solid #cbd5e1;
+              margin:16px 0;
             "
           />
 
-          <p style="margin-bottom: 12px;">
-
+          <p style="margin-bottom:12px;">
             <strong>Tópico:</strong>
-
             {{ result.topic }}
-
           </p>
 
           <div
             *ngFor="let detail of result.details"
             style="
-              margin-top: 8px;
-              padding: 10px 12px;
-              background: white;
-              border: 1px solid #e2e8f0;
-              border-radius: 8px;
-              color: #334155;
+              margin-top:8px;
+              padding:10px 12px;
+              background:white;
+              border:1px solid #e2e8f0;
+              border-radius:8px;
+              color:#334155;
             ">
-
             {{ detail }}
-
           </div>
-
         </div>
 
         <!-- ERROR -->
 
         <div
-          *ngIf="managementError"
           class="message-error"
+          *ngIf="managementError"
           role="alert">
-
           {{ managementError }}
-
         </div>
 
         <!-- PROCESANDO -->
@@ -758,22 +659,19 @@
         <div
           class="state-card"
           *ngIf="managementBusy">
-
           Procesando la operación y verificando
           el resultado en Kafka...
-
         </div>
 
-        <!-- ======================================
+        <!-- ====================================
              CREAR TOPICO
-             ====================================== -->
+             ==================================== -->
 
         <ng-container *ngIf="managementMode === 'create'">
 
           <div class="producer-input-grid">
 
             <div class="producer-field">
-
               <label for="createPartitions">
                 Cantidad de particiones (1 a 6)
               </label>
@@ -787,11 +685,9 @@
                 [disabled]="managementBusy"
                 (input)="changeManagementPartitions($any($event.target).value)"
               />
-
             </div>
 
             <div class="producer-field">
-
               <label for="replicationFactor">
                 Factor de replicación
               </label>
@@ -807,7 +703,6 @@
                 El backend de demostración permite
                 actualmente una réplica.
               </small>
-
             </div>
 
           </div>
@@ -817,20 +712,18 @@
             class="primary-btn"
             [disabled]="!canCreateTopic"
             (click)="createManagedTopic()">
-
             {{
               managementBusy
                 ? 'Creando y verificando...'
                 : '+ Crear tópico'
             }}
-
           </button>
 
         </ng-container>
 
-        <!-- ======================================
+        <!-- ====================================
              CONFIGURACION
-             ====================================== -->
+             ==================================== -->
 
         <ng-container *ngIf="managementMode === 'config'">
 
@@ -839,13 +732,11 @@
             class="detail-btn"
             [disabled]="!canManageTopic"
             (click)="loadManagementConfig()">
-
             {{
               managementConfigLoading
                 ? 'Consultando...'
                 : 'Consultar configuración actual'
             }}
-
           </button>
 
           <div
@@ -853,19 +744,16 @@
             *ngIf="managementCurrentConfig as config">
 
             <h4>Configuración actual</h4>
-
             <pre>{{ config | json }}</pre>
 
             <p>
               Valores recibidos desde Kafka.
             </p>
-
           </div>
 
           <div class="producer-input-grid">
 
             <div class="producer-field">
-
               <label for="retentionDays">
                 Retención en días (1 a 30)
               </label>
@@ -879,11 +767,9 @@
                 [disabled]="managementBusy"
                 (input)="changeManagementRetention($any($event.target).value)"
               />
-
             </div>
 
             <div class="producer-field">
-
               <label for="cleanupPolicy">
                 Política de limpieza
               </label>
@@ -903,7 +789,6 @@
                 </option>
 
               </select>
-
             </div>
 
           </div>
@@ -913,20 +798,18 @@
             class="primary-btn"
             [disabled]="!canUpdateConfig"
             (click)="updateManagedConfig()">
-
             {{
               managementBusy
                 ? 'Guardando y verificando...'
                 : 'Guardar configuración'
             }}
-
           </button>
 
         </ng-container>
 
-        <!-- ======================================
+        <!-- ====================================
              PARTICIONES
-             ====================================== -->
+             ==================================== -->
 
         <ng-container *ngIf="managementMode === 'partitions'">
 
@@ -935,9 +818,7 @@
             class="detail-btn"
             [disabled]="!canManageTopic"
             (click)="loadManagementPartitionCount()">
-
             Consultar particiones actuales
-
           </button>
 
           <div
@@ -945,19 +826,14 @@
             *ngIf="managementCurrentPartitions !== null">
 
             <div class="detail-stat">
-
               <span>Particiones actuales</span>
-
               <strong>
                 {{ managementCurrentPartitions }}
               </strong>
-
             </div>
-
           </div>
 
           <div class="producer-field">
-
             <label for="newPartitions">
               Nueva cantidad total de particiones
             </label>
@@ -971,13 +847,12 @@
               [disabled]="managementBusy"
               (input)="changeManagementPartitions($any($event.target).value)"
             />
-
           </div>
 
           <p class="technical-note">
             Kafka permite aumentar particiones,
             pero no reducirlas. Máximo 6 particiones
-            para los tópicos de demostración.
+            para tópicos de demostración.
           </p>
 
           <button
@@ -985,38 +860,31 @@
             class="primary-btn"
             [disabled]="!canIncreasePartitions"
             (click)="increaseManagedPartitions()">
-
             {{
               managementBusy
                 ? 'Actualizando y verificando...'
                 : 'Aumentar particiones'
             }}
-
           </button>
 
         </ng-container>
 
-        <!-- ======================================
-             ELIMINACION
-             ====================================== -->
+        <!-- ====================================
+             ELIMINAR TOPICO
+             ==================================== -->
 
         <ng-container *ngIf="managementMode === 'delete'">
 
           <div class="message-error">
-
             Atención: esta operación elimina el tópico
             y sus mensajes. Utilízala únicamente
             con tópicos de prueba.
-
           </div>
 
           <div class="producer-field">
-
             <label for="deleteConfirmation">
-
               Escribe exactamente el nombre del tópico
               para confirmar la eliminación.
-
             </label>
 
             <input
@@ -1027,7 +895,6 @@
               [disabled]="managementBusy"
               (input)="changeManagementConfirmation($any($event.target).value)"
             />
-
           </div>
 
           <button
@@ -1035,29 +902,25 @@
             class="primary-btn"
             [disabled]="!canDeleteTopic"
             (click)="deleteManagedTopic()">
-
             {{
               managementBusy
                 ? 'Eliminando y verificando...'
                 : 'Eliminar tópico confirmado'
             }}
-
           </button>
 
         </ng-container>
 
       </div>
-
     </section>
 
-    <!-- ==========================================
+    <!-- ========================================
          PREPARACION DE EVENTOS
-         ========================================== -->
+         ======================================== -->
 
     <section class="dashboard-panel kafka-producer-panel">
 
       <div class="panel-heading">
-
         <div>
           <span class="panel-kicker">
             EVENT STREAMING / PRODUCER
@@ -1071,18 +934,14 @@
           </p>
         </div>
 
-        <div
-          class="producer-symbol"
-          aria-hidden="true">
+        <div class="producer-symbol" aria-hidden="true">
           ◈
         </div>
-
       </div>
 
       <div class="producer-form">
 
         <div class="producer-field">
-
           <label>Tipo de evento</label>
 
           <div class="producer-options">
@@ -1132,13 +991,11 @@
             </label>
 
           </div>
-
         </div>
 
         <div class="producer-input-grid">
 
           <div class="producer-field">
-
             <label for="eventBookingId">
               ID de reserva
             </label>
@@ -1150,11 +1007,9 @@
               [value]="eventBookingId"
               (input)="changeEventBookingId($any($event.target).value)"
             />
-
           </div>
 
           <div class="producer-field">
-
             <label for="eventResourceId">
               Recurso
             </label>
@@ -1162,21 +1017,17 @@
             <input
               id="eventResourceId"
               type="text"
-              placeholder="Ej.: LAB-101"
+              placeholder="Ej.: 2"
               [value]="eventResourceId"
               (input)="changeEventResourceId($any($event.target).value)"
             />
-
           </div>
 
         </div>
 
         <div class="producer-topic">
-
           <span>Tópico de destino</span>
-
           <strong>{{ eventTopic }}</strong>
-
         </div>
 
         <button
@@ -1184,9 +1035,7 @@
           class="primary-btn producer-preview-btn"
           [disabled]="!canPreviewEvent"
           (click)="previewKafkaEvent()">
-
           Vista previa del evento
-
         </button>
 
         <div
@@ -1198,25 +1047,21 @@
           <pre>{{ eventPreviewJson }}</pre>
 
           <p>
-            Esta función muestra únicamente
-            una vista previa.
+            Esta función muestra únicamente una vista previa.
             No publica mensajes en Kafka.
           </p>
-
         </div>
 
       </div>
-
     </section>
 
-    <!-- ==========================================
-         MONITOREO DE DEAD LETTER TOPICS
-         ========================================== -->
+    <!-- ========================================
+         DEAD LETTER TOPICS
+         ======================================== -->
 
     <section class="dashboard-panel dlt-monitor-panel">
 
       <div class="panel-heading">
-
         <div>
           <span class="panel-kicker">
             MONITOREO DE ERRORES
@@ -1235,60 +1080,41 @@
           class="primary-btn"
           (click)="loadDltOffsets()"
           [disabled]="loadingDlt">
-
           {{
             loadingDlt
               ? 'Consultando...'
               : '↻ Actualizar monitoreo'
           }}
-
         </button>
-
       </div>
 
       <div
         class="message-error"
-        *ngIf="dltError">
-
+        *ngIf="dltError"
+        role="alert">
         {{ dltError }}
-
       </div>
 
       <div
         class="empty-state"
-        *ngIf="
-          !dltLoaded &&
-          !loadingDlt &&
-          !dltError
-        ">
+        *ngIf="!dltLoaded && !loadingDlt && !dltError">
 
         <span class="empty-icon">!</span>
 
-        <strong>
-          Monitoreo DLT disponible
-        </strong>
+        <strong>Monitoreo DLT disponible</strong>
 
         <p>
           Presiona Actualizar monitoreo
           para consultar los offsets.
         </p>
-
       </div>
 
-      <div
-        class="empty-state"
-        *ngIf="loadingDlt">
-
+      <div class="empty-state" *ngIf="loadingDlt">
         <span class="loading-spinner"></span>
-
-        <p>
-          Consultando offsets DLT...
-        </p>
-
+        <p>Consultando offsets DLT...</p>
       </div>
 
-      <ng-container
-        *ngIf="dltLoaded && dltOffsets as dlt">
+      <ng-container *ngIf="dltLoaded && dltOffsets as dlt">
 
         <div class="detail-stats">
 
@@ -1299,6 +1125,7 @@
 
           <div class="detail-stat">
             <span>Amplitud total de offsets</span>
+
             <strong>
               {{ dlt.totalEstimatedRecords | number }}
             </strong>
@@ -1306,6 +1133,7 @@
 
           <div class="detail-stat">
             <span>Métrica utilizada</span>
+
             <strong class="metric-name">
               {{ dlt.metric }}
             </strong>
@@ -1320,7 +1148,6 @@
           <strong>
             No se encontraron tópicos DLT
           </strong>
-
         </div>
 
         <div
@@ -1339,17 +1166,13 @@
             </div>
 
             <div class="topic-info">
-
-              <strong>
-                {{ topic.name }}
-              </strong>
+              <strong>{{ topic.name }}</strong>
 
               <span>
                 {{ topic.partitionCount }} particiones
                 · amplitud:
                 {{ topic.estimatedRecords | number }}
               </span>
-
             </div>
 
             <span class="topic-type topic-type-dlt">
@@ -1357,8 +1180,9 @@
             </span>
 
           </article>
-
         </div>
+
+        <!-- TABLAS POR TOPICO DLT -->
 
         <ng-container
           *ngFor="
@@ -1367,18 +1191,14 @@
           ">
 
           <div class="table-heading dlt-table-heading">
-
             <h4>{{ topic.name }}</h4>
 
             <p>
-              Offsets iniciales y finales
-              por partición.
+              Offsets iniciales y finales por partición.
             </p>
-
           </div>
 
           <div class="table-wrapper">
-
             <table class="partition-table">
 
               <thead>
@@ -1405,44 +1225,29 @@
                   </td>
 
                   <td>
-                    {{
-                      partition.beginningOffset | number
-                    }}
+                    {{ partition.beginningOffset | number }}
                   </td>
 
                   <td>
-                    {{
-                      partition.endOffset | number
-                    }}
+                    {{ partition.endOffset | number }}
                   </td>
 
                   <td>
                     <strong>
-                      {{
-                        partition.estimatedRecords | number
-                      }}
+                      {{ partition.estimatedRecords | number }}
                     </strong>
                   </td>
-
                 </tr>
 
-                <tr
-                  *ngIf="topic.partitions.length === 0">
-
-                  <td
-                    colspan="4"
-                    class="no-partitions">
-
+                <tr *ngIf="topic.partitions.length === 0">
+                  <td colspan="4" class="no-partitions">
                     No se encontraron particiones.
-
                   </td>
-
                 </tr>
 
               </tbody>
 
             </table>
-
           </div>
 
         </ng-container>
@@ -1459,24 +1264,23 @@
 
     </section>
 
-    <!-- ==========================================
-         GRUPOS DE CONSUMIDORES
-         ========================================== -->
+    <!-- ========================================
+         GRUPOS CONSUMIDORES
+         ======================================== -->
 
     <section class="dashboard-panel consumer-panel">
 
       <div class="panel-heading">
-
         <div>
           <span class="panel-kicker">
-            CONSUMIDORES
+            CONSUMIDORES / STREAMING
           </span>
 
-          <h3>Grupos de consumidores</h3>
+          <h3>Grupos de consumidores Kafka</h3>
 
           <p>
-            Consulta los grupos registrados
-            en el clúster de Apache Kafka.
+            Consulta los consumidores registrados
+            y monitorea el LAG real por partición.
           </p>
         </div>
 
@@ -1485,24 +1289,24 @@
           class="primary-btn"
           (click)="loadConsumerGroups()"
           [disabled]="loadingGroups">
-
           {{
             loadingGroups
               ? 'Consultando...'
               : '↻ Actualizar grupos'
           }}
-
         </button>
-
       </div>
+
+      <!-- ERROR -->
 
       <div
         class="message-error"
-        *ngIf="groupsError">
-
+        *ngIf="groupsError"
+        role="alert">
         {{ groupsError }}
-
       </div>
+
+      <!-- ESTADO INICIAL -->
 
       <div
         class="empty-state"
@@ -1515,27 +1319,23 @@
         <span class="empty-icon">◎</span>
 
         <strong>
-          Explora los consumidores
+          Monitoreo de consumidores Kafka
         </strong>
 
         <p>
-          Presiona Actualizar grupos
-          para consultar la información.
+          Presiona Actualizar grupos para consultar
+          los consumidores del clúster.
         </p>
-
       </div>
 
-      <div
-        class="empty-state"
-        *ngIf="loadingGroups">
+      <!-- CARGANDO -->
 
+      <div class="empty-state" *ngIf="loadingGroups">
         <span class="loading-spinner"></span>
-
-        <p>
-          Consultando grupos...
-        </p>
-
+        <p>Consultando grupos consumidores...</p>
       </div>
+
+      <!-- SIN GRUPOS -->
 
       <div
         class="empty-state"
@@ -1546,10 +1346,11 @@
         ">
 
         <strong>
-          No se encontraron grupos
+          No se encontraron grupos consumidores
         </strong>
-
       </div>
+
+      <!-- RESUMEN -->
 
       <div
         class="consumer-summary"
@@ -1561,19 +1362,17 @@
 
         <div class="consumer-stat">
           <span>Grupos registrados</span>
-
-          <strong>
-            {{ consumerGroups.length }}
-          </strong>
+          <strong>{{ consumerGroups.length }}</strong>
         </div>
 
         <div class="consumer-stat">
           <span>Origen de información</span>
-
           <strong>Apache Kafka</strong>
         </div>
 
       </div>
+
+      <!-- LISTADO DE GRUPOS -->
 
       <div
         class="consumer-list"
@@ -1590,36 +1389,373 @@
             trackBy: trackGroup
           ">
 
-          <div class="consumer-icon">
-            ◎
-          </div>
+          <div class="consumer-icon">◎</div>
 
           <div class="consumer-info">
-
             <strong>{{ group }}</strong>
 
             <p>
               {{ getConsumerGroupDescription(group) }}
             </p>
-
           </div>
+
+          <button
+            type="button"
+            class="detail-btn"
+            (click)="loadConsumerLag(group)"
+            [disabled]="loadingLag"
+            [attr.aria-label]="'Consultar LAG de ' + group">
+            {{
+              loadingLag && selectedLagGroup === group
+                ? 'Consultando...'
+                : 'Ver LAG'
+            }}
+          </button>
 
           <span class="consumer-label">
             CONSUMIDOR
           </span>
-
         </article>
 
       </div>
+
+      <!-- ====================================
+           MONITOREO REAL DE CONSUMER LAG
+           ==================================== -->
+
+      <section
+        class="dashboard-panel detail-panel"
+        *ngIf="selectedLagGroup"
+        aria-label="Monitoreo de lag Kafka"
+        style="margin-top:24px;">
+
+        <div class="panel-heading">
+
+          <div>
+            <span class="panel-kicker">
+              MONITOREO / CONSUMER LAG
+            </span>
+
+            <h3>LAG del grupo consumidor</h3>
+
+            <p class="selected-topic-name">
+              {{ selectedLagGroup }}
+            </p>
+          </div>
+
+          <!-- CONTROLES -->
+
+          <div
+            style="
+              display:flex;
+              gap:8px;
+              flex-wrap:wrap;
+            ">
+
+            <button
+              type="button"
+              class="detail-btn"
+              (click)="loadConsumerLag(selectedLagGroup)"
+              [disabled]="loadingLag">
+              {{
+                loadingLag
+                  ? 'Actualizando...'
+                  : '↻ Actualizar LAG'
+              }}
+            </button>
+
+            <button
+              type="button"
+              class="detail-btn"
+              (click)="toggleLagAutoRefresh()"
+              [attr.aria-pressed]="lagAutoRefresh">
+              {{
+                lagAutoRefresh
+                  ? '⏸ Pausar monitoreo'
+                  : '▶ Activar monitoreo'
+              }}
+            </button>
+
+            <button
+              type="button"
+              class="close-detail"
+              (click)="closeConsumerLag()">
+              Cerrar detalle
+            </button>
+
+          </div>
+        </div>
+
+        <!-- ESTADO DEL MONITOR -->
+
+        <div
+          role="status"
+          style="
+            display:flex;
+            align-items:center;
+            flex-wrap:wrap;
+            gap:10px;
+            padding:13px 15px;
+            margin-bottom:18px;
+            border:1px solid #dbeafe;
+            border-radius:10px;
+            background:#f8fbff;
+            color:#475569;
+            font-size:12px;
+          ">
+
+          <span
+            aria-hidden="true"
+            [style.color]="lagAutoRefresh ? '#16a34a' : '#d97706'"
+            style="font-size:16px;">
+            ●
+          </span>
+
+          <strong>
+            {{
+              lagAutoRefresh
+                ? 'Monitoreo automático activo'
+                : 'Monitoreo en pausa'
+            }}
+          </strong>
+
+          <span>
+            · Frecuencia: 10 segundos
+          </span>
+
+          <span *ngIf="lagLastUpdated">
+            · Última lectura:
+            {{
+              lagLastUpdated | date:'dd/MM/yyyy HH:mm:ss'
+            }}
+          </span>
+
+          <span *ngIf="!lagLastUpdated">
+            · Sin lecturas exitosas todavía
+          </span>
+
+        </div>
+
+        <!-- CARGANDO POR PRIMERA VEZ -->
+
+        <div
+          class="detail-loading"
+          *ngIf="loadingLag && !consumerLag">
+
+          <span class="loading-spinner"></span>
+
+          Consultando offsets y asignaciones reales
+          de Kafka...
+        </div>
+
+        <!-- ACTUALIZANDO -->
+
+        <div
+          *ngIf="loadingLag && consumerLag"
+          style="
+            display:flex;
+            align-items:center;
+            gap:10px;
+            margin-bottom:15px;
+            color:#64748b;
+            font-size:12px;
+          ">
+
+          <span class="loading-spinner"></span>
+
+          Actualizando métricas.
+          Se mantienen los últimos valores disponibles.
+        </div>
+
+        <!-- ERROR -->
+
+        <div
+          class="message-error"
+          role="alert"
+          *ngIf="lagError">
+
+          {{ lagError }}
+
+          <p
+            *ngIf="consumerLag"
+            style="margin-bottom:0;">
+            Los valores mostrados corresponden
+            a la última consulta exitosa.
+            No deben interpretarse como datos actuales.
+          </p>
+        </div>
+
+        <!-- RESULTADOS -->
+
+        <ng-container *ngIf="consumerLag as data">
+
+          <div class="detail-stats">
+
+            <div class="detail-stat">
+              <span>Estado del grupo</span>
+              <strong>{{ data.groupState }}</strong>
+            </div>
+
+            <div class="detail-stat">
+              <span>Consumidores activos</span>
+              <strong>{{ data.memberCount }}</strong>
+            </div>
+
+            <div class="detail-stat">
+              <span>Particiones identificadas</span>
+              <strong>{{ data.partitionCount }}</strong>
+            </div>
+
+            <div class="detail-stat">
+              <span>LAG conocido</span>
+              <strong>{{ data.knownLag | number }}</strong>
+            </div>
+
+            <div class="detail-stat">
+              <span>Sin commit</span>
+              <strong>
+                {{ data.partitionsWithoutCommit }}
+              </strong>
+            </div>
+
+            <div class="detail-stat">
+              <span>LAG total</span>
+
+              <strong>
+                {{
+                  data.totalLag === null
+                    ? 'No determinado'
+                    : (data.totalLag | number)
+                }}
+              </strong>
+            </div>
+
+          </div>
+
+          <!-- COBERTURA -->
+
+          <p class="technical-note" *ngIf="!data.complete">
+            Monitoreo parcial: existen particiones
+            sin commit o cobertura incompleta
+            de consumidores. Un LAG desconocido
+            no se interpreta como cero.
+          </p>
+
+          <p class="technical-note" *ngIf="data.complete">
+            El servicio informa cobertura completa
+            para las particiones identificadas
+            en esta consulta.
+          </p>
+
+          <!-- TABLA DE OFFSETS -->
+
+          <div class="table-heading">
+            <h4>Offsets por partición</h4>
+
+            <p>
+              Información consultada directamente
+              del clúster Kafka.
+            </p>
+          </div>
+
+          <div class="table-wrapper">
+            <table class="partition-table">
+
+              <thead>
+                <tr>
+                  <th>Tópico</th>
+                  <th>Partición</th>
+                  <th>Confirmado</th>
+                  <th>Final</th>
+                  <th>LAG</th>
+                  <th>Estado</th>
+                </tr>
+              </thead>
+
+              <tbody>
+
+                <tr *ngFor="let partition of data.partitions">
+
+                  <td>{{ partition.topic }}</td>
+
+                  <td>
+                    <strong>
+                      #{{ partition.partition }}
+                    </strong>
+                  </td>
+
+                  <td>
+                    {{
+                      partition.committedOffset === null
+                        ? 'Sin commit'
+                        : (partition.committedOffset | number)
+                    }}
+                  </td>
+
+                  <td>
+                    {{ partition.endOffset | number }}
+                  </td>
+
+                  <td>
+                    {{
+                      partition.lag === null
+                        ? 'No determinado'
+                        : (partition.lag | number)
+                    }}
+                  </td>
+
+                  <td>
+                    <strong
+                      [style.color]="
+                        partition.status === 'AL_DIA'
+                          ? '#15803d'
+                          : partition.status === 'CON_RETRASO'
+                            ? '#b45309'
+                            : '#64748b'
+                      ">
+                      {{
+                        partition.status === 'AL_DIA'
+                          ? 'AL DÍA'
+                          : partition.status === 'CON_RETRASO'
+                            ? 'CON RETRASO'
+                            : 'SIN COMMIT'
+                      }}
+                    </strong>
+                  </td>
+
+                </tr>
+
+                <tr *ngIf="data.partitions.length === 0">
+                  <td colspan="6" class="no-partitions">
+                    No se encontraron particiones
+                    para este grupo.
+                  </td>
+                </tr>
+
+              </tbody>
+            </table>
+          </div>
+
+          <p class="technical-note">
+            {{ data.note }}
+          </p>
+
+        </ng-container>
+
+      </section>
 
       <p
         class="technical-note"
         *ngIf="groupsLoaded && !groupsError">
 
-        Esta consulta muestra grupos registrados.
-        No confirma que los consumidores
-        estén conectados actualmente.
+        La lista de grupos no confirma por sí sola
+        que los consumidores estén activos.
 
+        El botón Ver LAG consulta su estado y offsets.
+
+        El monitoreo automático consulta el backend
+        cada 10 segundos; no representa por sí mismo
+        una conexión de streaming de eventos.
       </p>
 
     </section>

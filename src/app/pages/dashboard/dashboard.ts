@@ -7,6 +7,7 @@ import {
 
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
+
 import {
   HttpClient,
   HttpErrorResponse
@@ -16,6 +17,11 @@ import { MsalService } from '@azure/msal-angular';
 import { AccountInfo } from '@azure/msal-browser';
 
 import { protectedResources } from '../../auth-config';
+
+import {
+  CatalogService,
+  CatalogResource
+} from '../../services/catalog.service';
 
 // ==========================================
 // DIRECCION DEL SERVICIO DE RESERVAS
@@ -40,7 +46,7 @@ type BookingStatus =
   | 'OTRO';
 
 // ==========================================
-// MODELOS DE RESERVAS
+// MODELOS DEL DASHBOARD
 // ==========================================
 
 interface BookingView {
@@ -62,14 +68,17 @@ interface StatusMetric {
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [
+    CommonModule,
+    RouterLink
+  ],
   templateUrl: './dashboard.html',
   styleUrls: ['./dashboard.css']
 })
 export class Dashboard implements OnInit {
 
   // ==========================================
-  // INFORMACION DEL USUARIO
+  // 1. INFORMACION DEL USUARIO
   // ==========================================
 
   name = 'Usuario';
@@ -82,7 +91,7 @@ export class Dashboard implements OnInit {
   loadingIdentity = true;
 
   // ==========================================
-  // INFORMACION DE RESERVAS
+  // 2. INFORMACION DE RESERVAS
   // ==========================================
 
   loadingBookings = false;
@@ -90,16 +99,27 @@ export class Dashboard implements OnInit {
   bookingsError = '';
 
   bookings: BookingView[] = [];
+
   lastUpdated: Date | null = null;
+
+  // ==========================================
+  // 3. INFORMACION DEL CATALOGO
+  // ==========================================
+
+  catalogResources: CatalogResource[] = [];
+
+  catalogLoading = false;
+  catalogError = '';
 
   constructor(
     private msalService: MsalService,
     private http: HttpClient,
+    private catalogService: CatalogService,
     private cdr: ChangeDetectorRef
   ) {}
 
   // ==========================================
-  // 1. INICIALIZAR DASHBOARD
+  // 4. INICIALIZAR DASHBOARD
   // ==========================================
 
   ngOnInit(): void {
@@ -127,7 +147,7 @@ export class Dashboard implements OnInit {
   }
 
   // ==========================================
-  // 2. OBTENER INFORMACION DEL TOKEN
+  // 5. OBTENER INFORMACION DEL TOKEN
   // ==========================================
 
   private loadApiTokenInformation(
@@ -184,9 +204,16 @@ export class Dashboard implements OnInit {
 
         this.loadingIdentity = false;
 
-        // Solo consultar listado global para
-        // administradores y tecnicos.
+        // Las vistas globales de reservas solamente
+        // se consultan para ADMIN y TECNICO.
+
         if (this.canManageBookings) {
+
+          // Ambas solicitudes son independientes.
+          // Si falla Catalogo, las reservas
+          // continuan mostrandose con sus IDs.
+
+          this.loadCatalogResources();
           this.loadBookings();
         }
 
@@ -205,13 +232,14 @@ export class Dashboard implements OnInit {
         this.audience = '';
 
         this.loadingIdentity = false;
+
         this.cdr.markForCheck();
       }
     });
   }
 
   // ==========================================
-  // 3. DECODIFICAR ACCESS TOKEN
+  // 6. DECODIFICAR ACCESS TOKEN
   // ==========================================
 
   private decodeJwtPayload(
@@ -258,7 +286,7 @@ export class Dashboard implements OnInit {
   }
 
   // ==========================================
-  // 4. NORMALIZAR ROLES
+  // 7. NORMALIZAR ROLES
   // ==========================================
 
   private normalizeRole(role: string): string {
@@ -304,7 +332,7 @@ export class Dashboard implements OnInit {
   }
 
   // ==========================================
-  // 5. INFORMACION PARA EL DASHBOARD
+  // 8. INFORMACION DEL DASHBOARD
   // ==========================================
 
   get primaryRole(): string {
@@ -359,7 +387,88 @@ export class Dashboard implements OnInit {
   }
 
   // ==========================================
-  // 6. CONSULTAR RESERVAS
+  // 9. CONSULTAR CATALOGO REAL
+  // ==========================================
+
+  loadCatalogResources(): void {
+
+    if (
+      !this.canManageBookings ||
+      this.catalogLoading
+    ) {
+      return;
+    }
+
+    this.catalogLoading = true;
+    this.catalogError = '';
+
+    this.cdr.markForCheck();
+
+    this.catalogService.getResources()
+      .subscribe({
+
+        next: resources => {
+
+          this.catalogResources =
+            Array.isArray(resources)
+              ? resources
+              : [];
+
+          this.catalogLoading = false;
+
+          this.cdr.markForCheck();
+        },
+
+        error: error => {
+
+          console.error(
+            'No fue posible consultar el catálogo:',
+            error
+          );
+
+          this.catalogResources = [];
+
+          this.catalogError =
+            'No fue posible cargar los nombres de los recursos. Se mostrarán sus identificadores.';
+
+          this.catalogLoading = false;
+
+          this.cdr.markForCheck();
+        }
+      });
+  }
+
+  // ==========================================
+  // 10. OBTENER NOMBRE REAL DEL RECURSO
+  // ==========================================
+
+  getResourceName(resourceId: string): string {
+
+    const identifier = String(
+      resourceId ?? ''
+    ).trim();
+
+    if (!identifier) {
+      return 'Recurso no especificado';
+    }
+
+    const resource =
+      this.catalogResources.find(
+        item =>
+          String(item.id) === identifier
+      );
+
+    // Si el Catalogo devuelve el recurso,
+    // mostramos su nombre real.
+    //
+    // Si no existe coincidencia o el Catalogo
+    // no responde, conservamos el valor original.
+
+    return resource?.name || identifier;
+  }
+
+  // ==========================================
+  // 11. CONSULTAR RESERVAS
   // ==========================================
 
   loadBookings(): void {
@@ -404,6 +513,7 @@ export class Dashboard implements OnInit {
           }
 
           this.loadingBookings = false;
+
           this.cdr.markForCheck();
         },
 
@@ -413,13 +523,14 @@ export class Dashboard implements OnInit {
             this.getRequestError(err);
 
           this.loadingBookings = false;
+
           this.cdr.markForCheck();
         }
       });
   }
 
   // ==========================================
-  // 7. EXTRAER LISTADO DE RESERVAS
+  // 12. EXTRAER LISTADO DE RESERVAS
   // ==========================================
 
   private extractBookings(
@@ -465,7 +576,7 @@ export class Dashboard implements OnInit {
   }
 
   // ==========================================
-  // 8. ADAPTAR DATOS DE RESERVA
+  // 13. ADAPTAR DATOS DE RESERVAS
   // ==========================================
 
   private mapBooking(
@@ -485,6 +596,10 @@ export class Dashboard implements OnInit {
       'SIN_ESTADO'
     );
 
+    // Conservamos resourceId como identificador.
+    // El nombre se resuelve con getResourceName()
+    // al mostrar la tabla.
+
     const resource = String(
       booking['laboratoryName'] ??
       booking['labName'] ??
@@ -495,7 +610,11 @@ export class Dashboard implements OnInit {
       'Recurso no especificado'
     );
 
+    // bookingDate es el campo real del backend
+    // para la fecha de registro de la reserva.
+
     const date = String(
+      booking['bookingDate'] ??
       booking['startTime'] ??
       booking['startDate'] ??
       booking['date'] ??
@@ -513,7 +632,7 @@ export class Dashboard implements OnInit {
   }
 
   // ==========================================
-  // 9. NORMALIZAR ESTADOS DE RESERVA
+  // 14. NORMALIZAR ESTADOS
   // ==========================================
 
   private normalizeStatus(
@@ -561,7 +680,7 @@ export class Dashboard implements OnInit {
   }
 
   // ==========================================
-  // 10. INDICADORES DE RESERVAS
+  // 15. INDICADORES DE RESERVAS
   // ==========================================
 
   get totalBookings(): number {
@@ -586,7 +705,20 @@ export class Dashboard implements OnInit {
 
   get recentBookings(): BookingView[] {
 
-    return this.bookings.slice(0, 6);
+    return [...this.bookings]
+      .sort((a, b) => {
+        const dateA = Date.parse(a.date);
+        const dateB = Date.parse(b.date);
+
+        if (Number.isFinite(dateA) && Number.isFinite(dateB)) {
+          if (dateA !== dateB) {
+            return dateB - dateA;
+          }
+        }
+
+        return Number(b.id) - Number(a.id) || b.id.localeCompare(a.id);
+      })
+      .slice(0, 6);
   }
 
   private countStatus(
@@ -599,7 +731,7 @@ export class Dashboard implements OnInit {
   }
 
   // ==========================================
-  // 11. DISTRIBUCION DE ESTADOS
+  // 16. DISTRIBUCION POR ESTADO
   // ==========================================
 
   get statusMetrics(): StatusMetric[] {
@@ -661,6 +793,10 @@ export class Dashboard implements OnInit {
     });
   }
 
+  // ==========================================
+  // 17. FORMATO DE ESTADOS
+  // ==========================================
+
   getStatusLabel(
     status: BookingStatus
   ): string {
@@ -679,7 +815,7 @@ export class Dashboard implements OnInit {
   }
 
   // ==========================================
-  // 12. FORMATEAR FECHAS
+  // 18. FORMATEAR FECHA DE REGISTRO
   // ==========================================
 
   formatBookingDate(value: string): string {
@@ -694,17 +830,23 @@ export class Dashboard implements OnInit {
       return value;
     }
 
-    return new Intl.DateTimeFormat('es-CL', {
+    const datePart = new Intl.DateTimeFormat('es-CL', {
       day: '2-digit',
       month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
+      year: 'numeric'
     }).format(date);
+
+    const timePart = new Intl.DateTimeFormat('es-CL', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23'
+    }).format(date);
+
+    return `${datePart} · ${timePart}`;
   }
 
   // ==========================================
-  // 13. OPTIMIZAR LISTADOS
+  // 19. OPTIMIZAR LISTADOS
   // ==========================================
 
   trackBooking(
@@ -724,7 +866,7 @@ export class Dashboard implements OnInit {
   }
 
   // ==========================================
-  // 14. MENSAJES DE ERROR
+  // 20. MENSAJES DE ERROR
   // ==========================================
 
   private getRequestError(
