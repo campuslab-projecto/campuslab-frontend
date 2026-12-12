@@ -27,7 +27,7 @@ const LOCAL_API_URL = '/api/';
 // Mantener para el despliegue final.
 // Reemplazar si AWS entrega una nueva URL.
 const PRODUCTION_API_URL =
-  'https://ok83lxm1s3.execute-api.us-east-1.amazonaws.com/api/';
+  'https://zczd4g13qg.execute-api.us-east-1.amazonaws.com/api/';
 
 // Seleccionar automaticamente el entorno.
 const API_URL = IS_LOCAL
