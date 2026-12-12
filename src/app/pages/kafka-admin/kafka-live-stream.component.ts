@@ -19,7 +19,7 @@ import { protectedResources } from '../../auth-config';
 // ==========================================
 
 const STREAM_URL =
-  `${protectedResources.api.endpoint}kafka/stream`;
+  'https://mxhaf8lhga.execute-api.us-east-1.amazonaws.com/sse/api/kafka/stream';
 
 // ==========================================
 // MODELO DE EVENTO KAFKA
