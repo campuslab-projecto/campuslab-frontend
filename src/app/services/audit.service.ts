@@ -47,8 +47,16 @@ export class AuditService {
   private readonly apiUrl =
     `${protectedResources.api.endpoint}audit`;
 
-  private readonly auditSseUrl =
-    'https://gye5gxzmk7.execute-api.us-east-1.amazonaws.com/sse/api/audit/stream';
+  // ==========================================
+  // URL SSE LOCAL Y PRODUCCION
+  // ==========================================
+
+  // Todas las conexiones pasan por Nginx
+  // y desde alli se derivan al BFF.
+
+  private readonly streamUrl =
+    `${this.apiUrl}/stream`;
+
   constructor(
     private http: HttpClient,
     private msalService: MsalService
@@ -123,7 +131,7 @@ export class AuditService {
 
             // Abrir conexión SSE autenticada.
             const response = await fetch(
-              this.auditSseUrl,
+              this.streamUrl,
               {
                 method: 'GET',
 

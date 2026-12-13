@@ -1,4 +1,3 @@
-
 import {
   ApplicationConfig,
   importProvidersFrom,
@@ -88,39 +87,32 @@ export function MSALInterceptorConfigFactory():
   const protectedResourceMap =
     new Map<string, Array<string>>();
 
-  // ------------------------------------------
-  // RESERVAS
-  // ------------------------------------------
-
-  protectedResourceMap.set(
-    `${protectedResources.api.endpoint}bookings`,
-    protectedResources.api.scopes
-  );
-
-  // ------------------------------------------
-  // SUBRUTAS DEL BFF LOCAL Y AWS
-  // ------------------------------------------
+  // ==========================================
+  // API PRINCIPAL (endpoint de auth-config)
+  // ==========================================
 
   protectedResourceMap.set(
     `${protectedResources.api.endpoint}*`,
     protectedResources.api.scopes
   );
 
-  // ------------------------------------------
-  // AUDITORIA EN BFF LOCAL
-  // ------------------------------------------
+  // ==========================================
+  // BFF CATALOGO EN EC2 (SSLIP.IO)
+  // ==========================================
 
   protectedResourceMap.set(
-    'http://localhost:8080/api/audit*',
+    'https://34-204-207-57.sslip.io/api/*',
     protectedResources.api.scopes
   );
 
-  // ------------------------------------------
-  // PRUEBA AUTENTICADA DEL BFF
-  // ------------------------------------------
+  // ==========================================
+  // API DEL ORIGEN ACTUAL (LOCAL, EC2, ETC.)
+  // Cubre las rutas relativas como
+  // /api/catalog/resources sin depender de la IP.
+  // ==========================================
 
   protectedResourceMap.set(
-    '/bff-test/*',
+    `${window.location.origin}/api/*`,
     protectedResources.api.scopes
   );
 
