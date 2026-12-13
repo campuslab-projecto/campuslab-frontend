@@ -153,7 +153,6 @@ export class Audit implements OnInit, OnDestroy {
     }
 
     this.connectSse();
-
     this.startPeriodicSync();
   }
 

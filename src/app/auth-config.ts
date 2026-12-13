@@ -6,33 +6,19 @@ import {
 } from '@azure/msal-browser';
 
 // ==========================================
-// ORIGEN ACTUAL DEL FRONTEND
+// ORIGEN DEL FRONTEND
 // ==========================================
 
 const currentOrigin = window.location.origin;
 
 // ==========================================
-// ENTORNO LOCAL Y AWS
+// API CAMPUSLAB
 // ==========================================
 
-// Detectar cuando trabajamos en localhost.
-const IS_LOCAL =
-  window.location.hostname === 'localhost' ||
-  window.location.hostname === '127.0.0.1';
+// Todas las solicitudes pasan por Nginx.
+// Nginx las deriva al BFF en EC2.
 
-// API local a traves del proxy de Angular.
-const LOCAL_API_URL = '/api/';
-
-// API Gateway de AWS.
-// Mantener para el despliegue final.
-// Reemplazar si AWS entrega una nueva URL.
-const PRODUCTION_API_URL =
-  'https://ok83lxm1s3.execute-api.us-east-1.amazonaws.com/api/';
-
-// Seleccionar automaticamente el entorno.
-const API_URL = IS_LOCAL
-  ? LOCAL_API_URL
-  : PRODUCTION_API_URL;
+const API_URL = '/api/';
 
 // ==========================================
 // MICROSOFT ENTRA ID / MSAL

@@ -2,8 +2,14 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { protectedResources } from '../auth-config';
 
-const CATALOG_URL = '/api/catalog/resources';
+// ==========================================
+// URL CENTRALIZADA DEL CATALOGO
+// ==========================================
+
+const CATALOG_URL =
+  `${protectedResources.api.endpoint}catalog/resources`;
 
 // ==========================================
 // MODELO REAL DE CATALOGO
@@ -46,6 +52,10 @@ export interface UpdateCatalogResource {
   stock: number;
 }
 
+// ==========================================
+// SERVICIO DE CATALOGO
+// ==========================================
+
 @Injectable({
   providedIn: 'root'
 })
@@ -54,12 +64,10 @@ export class CatalogService {
   private readonly http = inject(HttpClient);
 
   // ==========================================
-  // 1. LISTAR RECURSOS ACTIVOS
-  // GET /api/catalog/resources
+  // 1. LISTAR RECURSOS
   // ==========================================
 
   getResources(): Observable<CatalogResource[]> {
-
     return this.http.get<CatalogResource[]>(
       CATALOG_URL
     );
@@ -67,13 +75,9 @@ export class CatalogService {
 
   // ==========================================
   // 2. BUSCAR RECURSO POR ID
-  // GET /api/catalog/resources/{id}
   // ==========================================
 
-  getResource(
-    id: number
-  ): Observable<CatalogResource> {
-
+  getResource(id: number): Observable<CatalogResource> {
     return this.http.get<CatalogResource>(
       `${CATALOG_URL}/${id}`
     );
@@ -81,7 +85,6 @@ export class CatalogService {
 
   // ==========================================
   // 3. CREAR RECURSO
-  // POST /api/catalog/resources
   // ==========================================
 
   createResource(
@@ -100,7 +103,6 @@ export class CatalogService {
 
   // ==========================================
   // 4. ACTUALIZAR RECURSO
-  // PUT /api/catalog/resources/{id}
   // ==========================================
 
   updateResource(
@@ -120,13 +122,9 @@ export class CatalogService {
 
   // ==========================================
   // 5. DESACTIVAR RECURSO
-  // DELETE /api/catalog/resources/{id}
   // ==========================================
 
-  deleteResource(
-    id: number
-  ): Observable<void> {
-
+  deleteResource(id: number): Observable<void> {
     return this.http.delete<void>(
       `${CATALOG_URL}/${id}`
     );

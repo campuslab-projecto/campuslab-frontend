@@ -18,6 +18,9 @@ import { protectedResources } from '../../auth-config';
 // ENDPOINT SSE DEL BACKEND
 // ==========================================
 
+// Todas las conexiones pasan por Nginx
+// y desde alli se derivan al BFF.
+
 const STREAM_URL =
   `${protectedResources.api.endpoint}kafka/stream`;
 
@@ -27,20 +30,15 @@ const STREAM_URL =
 
 interface KafkaLiveEvent {
   id: number;
-
   topic: string;
   partition: number;
   offset: number;
-
   key: string | null;
-
   receivedAt: string;
-
   eventType: string;
   bookingId: string;
   resourceId: string;
   bookingStatus: string;
-
   payload: string;
 }
 
@@ -561,6 +559,7 @@ interface KafkaLiveEvent {
     }
 
     @media (max-width: 700px) {
+
       .stream-panel {
         padding: 17px;
       }
@@ -572,6 +571,7 @@ interface KafkaLiveEvent {
       .stream-button {
         width: 100%;
       }
+
     }
 
   `]
